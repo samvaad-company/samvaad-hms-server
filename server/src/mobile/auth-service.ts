@@ -48,6 +48,10 @@ export async function patientsByPhone(phone: string): Promise<PatientRow[]> {
   return (rows as PatientRow[]).filter((p) => phoneKey(p.phone) === key).sort((a, b) => a.id - b.id);
 }
 
+/** Test sign-in: MOBILE_TEST_LOGIN=true and MOBILE_TEST_PHONE=<the one test phone>. That phone (only) gets the fixed code 123456; nothing is sent. */
+const TEST_CODE = "123456";
+const isTestPhone = (key: string) => (process.env.MOBILE_TEST_LOGIN ?? "").trim().toLowerCase() === "true" && phoneKey(process.env.MOBILE_TEST_PHONE) === key && key.length === 10;
+
 async function deliver(phone: string, otp: string): Promise<{ devOtp?: string }> {
   const prod = getConfig().isProduction;
   const mode = (process.env.MOBILE_OTP_MODE ?? "").toLowerCase() || (prod ? "" : "dev");
@@ -76,6 +80,11 @@ export async function requestOtp(rawPhone: unknown) {
   const now = Date.now();
   const hits = (((have?.data.hits as number[] | undefined) ?? []).filter((t) => now - t < WINDOW_MS));
   if (hits.length >= MAX_CODES) throw new AppError(429, "RATE_LIMITED", "Too many requests. Please wait a few minutes and try again.");
+  if (isTestPhone(key)) {
+    logger.warn("mobile.test_login.requested", { phoneEnds: key.slice(-2) });
+    await putRec("otp", null, key, { hash: hashOf(key, TEST_CODE), expiresAt: now + OTP_MINUTES * 60_000, tries: 0, hits: [...hits, now] });
+    return {};
+  }
   const otp = String(randomInt(100000, 1000000));
   const sent = await deliver(phone, otp); // if it cannot be sent, nothing is stored and it is not counted
   await putRec("otp", null, key, { hash: hashOf(key, otp), expiresAt: now + OTP_MINUTES * 60_000, tries: 0, hits: [...hits, now] });
