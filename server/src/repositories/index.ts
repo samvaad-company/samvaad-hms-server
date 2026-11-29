@@ -138,6 +138,7 @@ import type {
   SavedNoteRow,
   DoctorDiseaseMedicineRow,
   PatientUpdateRequestRow,
+  MobileRecordRow,
   TeleconsultBookingRow,
   GoogleConnectionRow,
   TeleconsultPaymentRow,
@@ -464,6 +465,7 @@ export const doctorDiseaseMedicinesRepo = createRepository<
   ReturnType<typeof toUsualMedicineDTO>
 >(TABLES.doctorDiseaseMedicines, toUsualMedicineDTO);
 export const patientUpdateRequestsRepo = createRepository<PatientUpdateRequestRow, PatientUpdateRequestRow>(TABLES.patientUpdateRequests, (r) => r);
+export const mobileRecordsRepo = createRepository<MobileRecordRow, MobileRecordRow>(TABLES.mobileRecords, (r) => r);
 export const savedNotesRepo = createRepository<
   SavedNoteRow,
   ReturnType<typeof toSavedNoteDTO>
