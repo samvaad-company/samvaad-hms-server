@@ -116,6 +116,7 @@ export const TABLES = {
   savedNotes: "saved_notes",
   doctorDiseaseMedicines: "doctor_disease_medicines",
   patientUpdateRequests: "patient_update_requests",
+  mobileRecords: "mobile_records",
   chatThreads: "chat_threads",
   chatMessages: "chat_messages",
   loyaltyAdjustments: "loyalty_adjustments",
@@ -2061,6 +2062,23 @@ export interface DoctorDiagnosisRow extends Row {
   /** How many prescriptions have used it, so the ones used most come first. */
   use_count: number;
   last_used_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * What the patient mobile app keeps that the rest of the HMS has no table for, in one place: sign-in codes, connected doctors and hospitals,
+ * medicine reminder plans and dose marks, app notifications and their settings, device push tokens, the WhatsApp number, appointment
+ * reminders, the profile photo. `kind` says which; `key` identifies one row within a kind for a patient; `data` is the content.
+ */
+export interface MobileRecordRow extends Row {
+  id: number;
+  hospital_id: number | null;
+  /** The patient it belongs to; null for sign-in codes (kept by phone in `key`). */
+  patient_id: number | null;
+  kind: string;
+  key: string;
+  data: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }

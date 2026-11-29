@@ -148,6 +148,7 @@ const SECONDARY: Record<string, string[]> = {
   [TABLES.savedNotes]: ["hospital_id", "doctor_id", "patient_id", "kind"],
   [TABLES.doctorDiseaseMedicines]: ["hospital_id", "doctor_id", "diagnosis_key"],
   [TABLES.patientUpdateRequests]: ["hospital_id", "patient_id", "status"],
+  [TABLES.mobileRecords]: ["kind", "patient_id", "key"],
   [TABLES.teleconsultBookings]: ["hospital_id", "patient_id", "doctor_id", "status", "gateway_order_id", "appointment_date"],
   [TABLES.googleConnections]: ["hospital_id"],
   [TABLES.teleconsultPayments]: ["hospital_id", "booking_id", "appointment_id", "patient_id", "order_id", "status"],

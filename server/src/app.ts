@@ -10,7 +10,8 @@ import { Hono } from "hono";
 import { verifyToken } from "@/auth/session";
 import { getConfig } from "@/config/env";
 import { readCookie, runWithRequest } from "@/http/request-context";
-import { loadRoutes, type LoadedRoute } from "@/load-routes";
+import { loadRoutes, MOBILE_ROUTES_DIR, type LoadedRoute } from "@/load-routes";
+import { existsSync } from "node:fs";
 
 /** Paths that never require a staff session. */
 const PUBLIC_API = new Set(["/api/auth/login", "/api/health", "/api/razorpay/webhook", "/api/whatsapp/webhook"]);
@@ -31,6 +32,8 @@ const json = (status: number, code: string, message: string) =>
 export async function createApp(): Promise<{ app: Hono; routes: LoadedRoute[] }> {
   const app = new Hono();
   const routes = await loadRoutes();
+  // The patient mobile app: /m/api/*. These routes sign patients in with their own token (see mobile/gateway.ts), so the staff session gate above does not apply.
+  if (existsSync(MOBILE_ROUTES_DIR)) routes.push(...(await loadRoutes(MOBILE_ROUTES_DIR, "/m/api")));
 
   // Defence in depth: a request with no valid session is turned away before any
   // handler runs. Handlers still enforce RBAC themselves.

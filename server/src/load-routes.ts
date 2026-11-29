@@ -17,7 +17,10 @@ export interface LoadedRoute {
   handlers: Partial<Record<Method, RouteHandler>>;
 }
 
-const ROUTES_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "routes");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROUTES_DIR = path.join(HERE, "routes");
+/** The patient mobile app's routes live in their own folder and are served under /m/api, so they never clash with the staff /api routes. */
+export const MOBILE_ROUTES_DIR = path.join(HERE, "routes-mobile");
 
 async function findRouteFiles(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -29,13 +32,13 @@ async function findRouteFiles(dir: string): Promise<string[]> {
   return out;
 }
 
-function toPattern(file: string): string {
+function toPattern(file: string, dir: string, prefix: string): string {
   const segments = path
-    .relative(ROUTES_DIR, path.dirname(file))
+    .relative(dir, path.dirname(file))
     .split(path.sep)
     .filter(Boolean)
     .map((s) => (s.startsWith("[") && s.endsWith("]") ? `:${s.slice(1, -1)}` : s));
-  return "/api" + (segments.length ? "/" + segments.join("/") : "");
+  return prefix + (segments.length ? "/" + segments.join("/") : "");
 }
 
 /** Static segments before dynamic ones, so `/staff/attendance/summary` wins over `/staff/attendance/:id`. */
@@ -52,14 +55,14 @@ function bySpecificity(a: LoadedRoute, b: LoadedRoute): number {
   return a.pattern.localeCompare(b.pattern);
 }
 
-export async function loadRoutes(): Promise<LoadedRoute[]> {
-  const files = await findRouteFiles(ROUTES_DIR);
+export async function loadRoutes(dir: string = ROUTES_DIR, prefix = "/api"): Promise<LoadedRoute[]> {
+  const files = await findRouteFiles(dir);
   const routes = await Promise.all(
     files.map(async (file) => {
       const mod = (await import(pathToFileURL(file).href)) as Partial<Record<Method, RouteHandler>>;
       const handlers: LoadedRoute["handlers"] = {};
       for (const m of METHODS) if (typeof mod[m] === "function") handlers[m] = mod[m];
-      return { pattern: toPattern(file), file, handlers } satisfies LoadedRoute;
+      return { pattern: toPattern(file, dir, prefix), file, handlers } satisfies LoadedRoute;
     }),
   );
   return routes.sort(bySpecificity);
