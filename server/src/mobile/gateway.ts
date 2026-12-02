@@ -39,8 +39,19 @@ export function reply(data: Record<string, unknown> = {}, status = 200): ApiResp
   return ApiResponse.json({ ok: true, ...data }, { status, headers: NO_STORE });
 }
 export const replyCreated = (data: Record<string, unknown> = {}) => reply(data, 201);
-export function failure(status: number, error: string): ApiResponse {
-  return ApiResponse.json({ ok: false, error }, { status, headers: NO_STORE });
+export function failure(status: number, error: string, extra: Record<string, unknown> = {}): ApiResponse {
+  return ApiResponse.json({ ok: false, error, ...extra }, { status, headers: NO_STORE });
+}
+
+/** A failure that also tells the app a machine code (e.g. "OTP_INVALID") next to the sentence; the app may react to it and ignores it otherwise. */
+export class CodedError extends AppError {
+  readonly mobileCode: string;
+  readonly extra: Record<string, unknown>;
+  constructor(status: number, mobileCode: string, message: string, extra: Record<string, unknown> = {}) {
+    super(status, status === 429 ? "RATE_LIMITED" : status === 403 ? "FORBIDDEN" : status === 404 ? "NOT_FOUND" : status === 409 ? "CONFLICT" : status >= 500 ? "INTERNAL" : "BAD_REQUEST", message);
+    this.mobileCode = mobileCode;
+    this.extra = extra;
+  }
 }
 
 const sentence = (f: FieldError): string => {
@@ -48,11 +59,18 @@ const sentence = (f: FieldError): string => {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${f.message}`.replace(/\.$/, "") + ".";
 };
 
+/** The first problem of a validation error as a plain sentence. */
+export function firstProblem(err: ValidationError): string {
+  const fields = (err.details as { fields?: FieldError[] } | undefined)?.fields ?? [];
+  return fields[0] ? sentence(fields[0]) : err.message;
+}
+
 function failureOf(err: unknown): ApiResponse {
   if (err instanceof ValidationError) {
     const fields = (err.details as { fields?: FieldError[] } | undefined)?.fields ?? [];
     return failure(err.status, fields[0] ? sentence(fields[0]) : err.message);
   }
+  if (err instanceof CodedError) return failure(err.status, err.message, { code: err.mobileCode, ...err.extra });
   if (isAppError(err)) return failure(err.status, err.message);
   return failure(500, "Something went wrong. Please try again.");
 }
@@ -65,8 +83,8 @@ const appKeyOk = (req: ApiRequest): boolean => {
   return given.length === exp.length && timingSafeEqual(given, exp);
 };
 
-export async function issueLoginToken(patient: Pick<PatientRow, "id" | "hospital_id">, phone: string): Promise<string> {
-  return (await signPayload(LOGIN_PURPOSE, { pid: patient.id, hid: patient.hospital_id, phone }, LOGIN_TTL_SECONDS)).token;
+export async function issueLoginToken(patient: Pick<PatientRow, "id" | "hospital_id">, phone: string, extra: Record<string, unknown> = {}): Promise<string> {
+  return (await signPayload(LOGIN_PURPOSE, { ...extra, pid: patient.id, hid: patient.hospital_id, phone }, LOGIN_TTL_SECONDS)).token;
 }
 
 /** The patient behind a Bearer token, or null. */

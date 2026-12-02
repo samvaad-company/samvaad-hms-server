@@ -72,7 +72,12 @@ async function deliver(phone: string, otp: string): Promise<{ devOtp?: string }>
   throw new AppError(503, "INTERNAL", "Login by phone isn't set up yet. Please try again later.");
 }
 
+/** MOBILE_LOGIN_METHODS: "google" (default), "phone", or "google,phone". Phone sign-in answers 404 unless listed. */
+export const loginMethods = (): string[] => (process.env.MOBILE_LOGIN_METHODS ?? "google").split(",").map((m) => m.trim().toLowerCase()).filter(Boolean);
+export const phoneLoginEnabled = () => loginMethods().includes("phone");
+
 export async function requestOtp(rawPhone: unknown) {
+  if (!phoneLoginEnabled()) throw new NotFoundError("Endpoint");
   const phone = String(rawPhone ?? "").trim();
   if (phone.length < 7 || phone.length > 20 || digits(phone).length < 7) throw new BadRequestError("Please enter a valid phone number.");
   const key = phoneKey(phone);
@@ -96,6 +101,7 @@ async function proofFor(phone: string): Promise<string> {
 }
 
 export async function verifyOtp(rawPhone: unknown, rawOtp: unknown) {
+  if (!phoneLoginEnabled()) throw new NotFoundError("Endpoint");
   const phone = String(rawPhone ?? "").trim();
   const otp = String(rawOtp ?? "").trim();
   const key = phoneKey(phone);
@@ -136,28 +142,34 @@ const registerSchema = {
 } as const;
 
 /** The app registers a patient at a hospital without a staff member: numbers and records are made as the front desk would. */
-function appActor(hospitalId: number): Session {
+export function appActor(hospitalId: number): Session {
   return { userId: 0, name: "Patient app", email: "", role: "Patient App", hospitalId, radiologyCenterId: null, labCenterId: null, doctorId: null };
 }
 
 export async function registerPatient(phoneVerified: string, input: Record<string, unknown>) {
+  const patient = await createAppPatient({ phone: phoneVerified, email: null, known: () => patientsByPhone(phoneVerified) }, input);
+  return { patient: await patientView(patient), token: await issueLoginToken(patient, phoneVerified) };
+}
+
+/** Makes the patient as the front desk would. `contact.known` are the patients already on file for this phone or email (to refuse a double registration). */
+export async function createAppPatient(contact: { phone: string; email: string | null; known: () => Promise<PatientRow[]> }, input: Record<string, unknown>): Promise<PatientRow> {
   const data = validate(registerSchema, input);
   const hospitalId = Number(input.hospitalId);
   if (!Number.isInteger(hospitalId) || hospitalId < 1) throw new BadRequestError("Please choose a hospital.");
   const hospital = (await hospitalsRepo.getRow(hospitalId)) as HospitalRow | null;
   if (!hospital || hospital.status === "Suspended" || hospital.status === "Inactive") throw new NotFoundError("Hospital");
-  const existing = (await patientsByPhone(phoneVerified)).filter((p) => p.hospital_id === hospitalId && p.name.trim().toLowerCase() === data.name.trim().toLowerCase());
+  const existing = (await contact.known()).filter((p) => p.hospital_id === hospitalId && p.name.trim().toLowerCase() === data.name.trim().toLowerCase());
   if (existing.length) throw new ConflictError("You are already registered at this hospital with this name. Please log in again.");
   const actor = appActor(hospitalId);
   const code = await nextNumber("uhid", actor, async () => (await patientsRepo.listRows({ unpaged: true, filters: [{ column: "hospital_id", op: "eq", value: hospitalId }] } as never)).rows.map((r) => r.patient_code), { prefix: "HMS-", pad: 4 }, { gender: data.gender });
   const row = (await patientsRepo.create({
-    hospital_id: hospitalId, patient_code: code, name: data.name.trim(), age: data.age, gender: data.gender, phone: phoneVerified, email: data.email ?? null,
+    hospital_id: hospitalId, patient_code: code, name: data.name.trim(), age: data.age, gender: data.gender, phone: contact.phone, email: contact.email ?? data.email ?? null,
     blood_group: data.bloodGroup ?? null, dob: null, reason: "Registered in the patient app", doctor_id: null, doctor: "", status: "Active",
     visit_date: displayDate(), visit_time: displayTime(), address: data.address ?? null, city: data.city ?? null, state: data.state ?? null, pincode: data.pincode ?? null,
     allergies: null, chronic_conditions: null, abha_id: null, emergency_name: null, emergency_relation: null, emergency_phone: null, insurer: null, policy_number: null, corporate: null,
   } as never)) as PatientRow;
   await audit(null, "create", "patient", row.id, { via: "patient-app" });
-  return { patient: await patientView(row), token: await issueLoginToken(row, phoneVerified) };
+  return row;
 }
 
 export async function chooseProfile(phoneVerified: string, patientId: number) {
