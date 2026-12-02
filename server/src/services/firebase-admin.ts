@@ -31,7 +31,7 @@ declare global {
   var __samvaadFirebaseAdminApp: unknown;
 }
 
-async function getAdminAuth() {
+export async function getAdminAuth() {
   const cfg = getConfig().firebaseAdmin;
   if (!cfg) return null;
 

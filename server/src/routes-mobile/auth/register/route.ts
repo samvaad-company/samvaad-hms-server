@@ -1,8 +1,4 @@
-import { mobile, jsonBody, replyCreated } from "@/mobile/gateway";
-import { phoneFromProof, registerPatient } from "@/mobile/auth-service";
+import { register } from "@/mobile/identity-handlers";
 
-/** App: register a new patient at a hospital. Needs the verified-phone proof. Body { name, age, gender, email?, bloodGroup?, address?, city?, state?, pincode?, hospitalId }. */
-export const POST = mobile(async ({ req }) => {
-  const phone = await phoneFromProof(req);
-  return replyCreated(await registerPatient(phone, await jsonBody(req)));
-}, { auth: false });
+/** App: register a new patient at a hospital. Needs the proof from the verify step (email, or phone while phone sign-in is on). */
+export const POST = register;

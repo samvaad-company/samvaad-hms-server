@@ -12,6 +12,7 @@ Object.assign(process.env, {
   PORTAL_API_KEY: "test-portal-key-0123456789",
   LOG_LEVEL: process.env.TEST_LOG_LEVEL || "error",
 });
+process.env.MOBILE_LOGIN_METHODS = "google,phone"; // these tests sign in by phone
 delete process.env.MOBILE_APP_KEY;
 delete process.env.GEMINI_API_KEY;
 

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Samvaad HMS API server \u2014 every /api route plus the data layer, served independently of the Next.js frontend.",
+  "description": "Samvaad HMS API server — every /api route plus the data layer, served independently of the Next.js frontend.",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
     "start": "tsx --env-file=.env src/index.ts",
@@ -23,6 +23,7 @@
     "test:usual-medicines": "tsx scripts/test-usual-medicines.ts",
     "test:portal": "tsx scripts/test-portal.ts",
     "test:mobile": "tsx scripts/test-mobile.ts",
+    "test:google-login": "tsx scripts/test-google-login.ts",
     "test:ot": "tsx scripts/test-ot.ts",
     "test:labpriority": "tsx scripts/test-lab-priority.ts",
     "test:bloodbank": "tsx scripts/test-bloodbank.ts",
@@ -59,9 +60,6 @@
     "test:awareness": "tsx scripts/test-awareness.ts",
     "test:role-access": "tsx scripts/test-role-access.ts",
     "test:casefile": "tsx scripts/test-casefile.ts",
-    "test:combined-bill": "tsx scripts/test-combined-bill.ts",
-    "test:preauth": "tsx scripts/test-preauth.ts",
-    "test:awareness": "tsx scripts/test-awareness.ts",
     "test:mongoshared": "tsx --env-file=.env scripts/test-mongo-shared.ts",
     "load": "node --expose-gc --max-old-space-size=600 --import tsx scripts/load-test.ts",
     "test:whatsapp": "tsx scripts/test-whatsapp.ts"

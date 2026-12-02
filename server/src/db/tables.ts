@@ -275,6 +275,8 @@ export interface PatientRow extends Row {
   is_temporary?: boolean | null;
   data_consent?: boolean | null;
   alternate_phone?: string | null;
+  /** A fake patient for testing (set in the database only). The only effect: the mobile app may sign this account in with a fixed code (MOBILE_TEST_EMAILS). */
+  is_test?: boolean | null;
   address_line2?: string | null;
   title?: string | null;
   guardian_name?: string | null;
