@@ -11,7 +11,8 @@ import { getDb } from "@/db";
 import { logger } from "@/lib/logger";
 import { touchHospital, touchEverything } from "@/lib/summary-cache";
 import { publishAppointmentCreatedFromFeed } from "@/services/live-events";
-import { TABLES, type AppointmentRow } from "@/db/tables";
+import { TABLES, type AppointmentRow, type TeamMessageRow } from "@/db/tables";
+import { announceMessage } from "@/services/team-chat-service";
 
 let stop: (() => void) | null = null;
 
@@ -20,6 +21,13 @@ export async function startChangeWatcher(): Promise<boolean> {
   const db = await getDb();
   if (!db.watchChanges) return false;
   const off = await db.watchChanges((change) => {
+    // Chat traffic never changes a dashboard; a message saved by another API process is announced to the chats open here.
+    if (change.table.startsWith("team_")) {
+      if (change.table === TABLES.teamMessages && change.operation === "insert" && change.document) {
+        void announceMessage(change.document as unknown as TeamMessageRow).catch(() => undefined);
+      }
+      return;
+    }
     if (change.hospitalId == null) touchEverything();
     else touchHospital(change.hospitalId);
     // An appointment made by another API process (or any tool): open dashboards in this process hear about it too. One made

@@ -143,6 +143,9 @@ export interface PrescriptionDTO extends Prescription {
   language?: string;
   /** The clinical record written with the prescription; null on prescriptions made before it existed. */
   consultation?: Consultation | null;
+  /** Written with a pen on a tablet; the pages are in `ink` on the single fetch. */
+  handwritten?: boolean;
+  ink?: { paper: "letterhead" | "plain"; pages: string[] } | null;
   items: PrescriptionItemDTO[];
   /** Present on the single-prescription fetch; the list omits it. */
   patient?: PrescriptionPatientDTO | null;

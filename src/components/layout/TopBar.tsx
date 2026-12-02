@@ -9,6 +9,7 @@ import { useBreadcrumbValue } from "@/lib/breadcrumb-context";
 import { api } from "@/lib/api/client";
 import { useColorMode } from "@/lib/color-mode";
 import { NotificationBell } from "@/components/layout/NotificationBell";
+import { MessagesLink } from "@/components/team-chat/MessagesLink";
 import { MyProfileModal } from "@/components/profile/MyProfileModal";
 import type { PatientDTO, DoctorDTO, AppointmentDTO } from "@/types/api";
 
@@ -300,6 +301,7 @@ export const TopBar = memo(function TopBar({ onOpenMenu, aiOpen, onToggleAi }: T
             {mode === "dark" ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
           </button>
           <div className="w-px h-[14px] bg-[color:var(--line)]" />
+          <MessagesLink />
           <NotificationBell />
         </div>
 

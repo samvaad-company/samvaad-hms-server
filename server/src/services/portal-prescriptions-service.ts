@@ -27,7 +27,7 @@ export async function portalPrescriptions(patientId: number, page: number, pageS
   const { rows } = await prescriptionsRepo.listRows({ unpaged: true, filters: [{ column: "patient_id", op: "eq", value: patient.id }] } as never);
   const mine = (rows as PrescriptionRow[]).filter((r) => r.hospital_id === patient.hospital_id && shown(r)).sort((a, b) => b.id - a.id);
   return slicePage(mine, page, pageSize).map((r) => ({
-    id: r.id, rxNumber: r.rx_number, date: dayOf(r.created_at), doctorName: r.doctor, diagnosis: r.diagnosis, medicineCount: r.medicine_count, language: r.language ?? "English",
+    id: r.id, rxNumber: r.rx_number, date: dayOf(r.created_at), doctorName: r.doctor, diagnosis: r.diagnosis, medicineCount: r.medicine_count, language: r.language ?? "English", handwritten: r.handwritten === true,
   }));
 }
 
@@ -82,6 +82,8 @@ export async function portalPrescription(id: number, patientId: number, rawLang:
   const followUp = /^\d{4}-\d{2}-\d{2}$/.test(String(c.followUp ?? "")) ? String(c.followUp) : "";
   return {
     id: rx.id, rxNumber: rx.rx_number, date: dayOf(rx.created_at), createdAt: rx.created_at, language: lang,
+    /** Written by hand: there are no medicine lines; the patient's copy is the PDF at /api/portal/prescriptions/{id}/pdf. */
+    handwritten: rx.handwritten === true,
     doctor: { name: rx.doctor, specialty: doctor?.specialty ?? "", phone: null as string | null },
     patient: { name: patient.name, age: rx.patient_age, gender: patient.gender ?? "", uhid: patient.patient_code ?? "", phone: patient.phone ?? "" },
     allergies,

@@ -11,6 +11,8 @@ import {
   pharmacyRepo,
   medicinesRepo,
 } from "@/repositories";
+import { inkRowsOf } from "@/services/handwritten-rx-service";
+import { prescriptionInkRepo } from "@/repositories";
 import { createFollowUp } from "@/services/followups-service";
 import { recordPrescriptionDiagnoses } from "@/services/diagnoses-service";
 import { recordDiseaseMedicines } from "@/services/usual-medicines-service";
@@ -84,12 +86,14 @@ export async function getPrescription(id: number, actor: Session) {
   assertOwnedByHospital(row, actor, "Prescription");
   const items = await loadItems(id);
   const dto = toPrescriptionDTO(row, items);
+  const ink = row.handwritten ? (await inkRowsOf(id))[0] : undefined;
   const [patient, generics] = await Promise.all([
     row.patient_id ? patientsRepo.getRow(row.patient_id) : null,
     loadGenerics(items),
   ]);
   return {
     ...dto,
+    ink: ink && ink.hospital_id === row.hospital_id ? { paper: ink.paper, pages: ink.pages } : null,
     items: dto.items.map((it) => ({ ...it, generic: it.medicineId ? (generics.get(it.medicineId) ?? null) : null })),
     patient: patient && patient.hospital_id === row.hospital_id
       ? {
@@ -313,6 +317,7 @@ export async function deletePrescription(id: number, actor: Session) {
   assertOwnedByHospital(existing, actor, "Prescription");
   const items = await loadItems(id);
   for (const it of items) await prescriptionItemsRepo.remove(it.id);
+  for (const ink of await inkRowsOf(id)) await prescriptionInkRepo.remove(ink.id);
   await prescriptionsRepo.remove(id);
   await audit(actor, "delete", "prescription", id);
 }

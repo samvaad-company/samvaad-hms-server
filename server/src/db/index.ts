@@ -43,7 +43,10 @@ let readyPromise: Promise<DatabaseAdapter> | null = null;
 // v22: medicines indexed by name and product id (drug directory import).
 // v20: awareness programmes and who has read them.
 // v21: IPD case file forms.
-const MONGO_SCHEMA_VERSION = 25;
+// v26: staff chat collections and indexes.
+// v27: handwritten prescription pages.
+// v28: discharge summaries.
+const MONGO_SCHEMA_VERSION = 28;
 
 async function runMongoMaintenance(mongo: MongoAdapter): Promise<void> {
   try {

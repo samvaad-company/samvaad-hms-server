@@ -43,6 +43,8 @@ own prefix, `/m/api`, and never clash with the staff `/api` routes (which use th
   stored (`/appointments/{id}/remind`) but nothing delivers them yet.
 - **PDFs** (`/bills/{id}/receipt`, `/hms-prescriptions/{id}/pdf`) are plain text pages with the built-in fonts: the rupee sign is written "Rs." and Hindi or
   Gujarati cannot be drawn, so the PDF of a prescription always uses the English directions.
+- **Handwritten prescriptions** (written with a pen by the doctor): `handwritten: true` in the prescription list and detail, with no medicine items. Show the PDF from `/hms-prescriptions/{id}/pdf` as the patient's copy; it carries the pen writing itself.
+- **Portal**: the same flag is on `/api/portal/prescriptions` and `/{id}`; the PDF is `GET /api/portal/prescriptions/{id}/pdf?patientId=` (handwritten only).
 - The WhatsApp number is stored only; it is not verified.
 - Video consultation booking and online bill payment are not in the app (the spec says so); `onlinePaymentAvailable` is always `false`.
 - Reminder plan: morning dose at breakfast time, afternoon at lunch, night at dinner, evening at 17:00; it runs from the day it is set for as many days as the

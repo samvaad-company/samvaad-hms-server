@@ -55,7 +55,7 @@ async function ownRx(patient: PatientRow, id: number): Promise<PrescriptionRow> 
 
 const listView = (rx: PrescriptionRow, count: number) => ({
   id: String(rx.id), patientId: String(rx.patient_id), doctorId: rx.doctor_id != null ? String(rx.doctor_id) : null, doctorName: rx.doctor,
-  date: prettyDate(rx.created_at), diagnosis: rx.diagnosis ?? "", notes: "", status: rx.status, itemCount: count,
+  date: prettyDate(rx.created_at), diagnosis: rx.diagnosis ?? "", notes: "", status: rx.status, itemCount: count, handwritten: rx.handwritten === true,
 });
 
 export async function listPrescriptions(patient: PatientRow) {

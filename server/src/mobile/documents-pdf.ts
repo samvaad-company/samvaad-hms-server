@@ -3,6 +3,7 @@ import { hospitalsRepo } from "@/repositories";
 import { type HospitalRow, type PatientRow } from "@/db/tables";
 import { portalBill } from "@/services/portal-bills-service";
 import { portalPrescription } from "@/services/portal-prescriptions-service";
+import { handwrittenPdf } from "@/services/handwritten-rx-pdf";
 import { makePdf, type PdfLine } from "@/mobile/pdf";
 
 const money = (n: number) => `Rs. ${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -35,6 +36,7 @@ export async function receiptPdf(patient: PatientRow, billId: number): Promise<{
 /** The half prescription. The page uses the built-in fonts, so the directions are written in English whatever language the copy is in. */
 export async function prescriptionPdf(patient: PatientRow, rxId: number): Promise<{ data: Buffer; fileName: string }> {
   const rx = await portalPrescription(rxId, patient.id, "English");
+  if (rx.handwritten) return handwrittenPdf(patient.id, rxId);
   const lh = rx.letterhead as { enabled: boolean; name?: string; tagline?: string; useDoctorName?: boolean; leftLines?: string[]; footerLines?: string[] };
   const L: PdfLine[] = [];
   if (lh.enabled) {

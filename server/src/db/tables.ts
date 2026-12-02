@@ -20,6 +20,8 @@ export const TABLES = {
   medicines: "medicines",
   prescriptions: "prescriptions",
   prescriptionItems: "prescription_items",
+  prescriptionInk: "prescription_ink",
+  dischargeSummaries: "discharge_summaries",
   pharmacyItems: "pharmacy_items",
   labTests: "lab_tests",
   bills: "bills",
@@ -119,6 +121,9 @@ export const TABLES = {
   mobileRecords: "mobile_records",
   chatThreads: "chat_threads",
   chatMessages: "chat_messages",
+  teamConversations: "team_conversations",
+  teamMembers: "team_members",
+  teamMessages: "team_messages",
   loyaltyAdjustments: "loyalty_adjustments",
   preauthForms: "preauth_forms",
   awarenessEvents: "awareness_events",
@@ -419,6 +424,37 @@ export interface PrescriptionRow extends Row {
   language?: string | null;
   /** The clinical record written with the prescription (complaint, history, examination, advice); absent on older ones. */
   consultation?: Record<string, unknown> | null;
+  /** Written with a pen on a tablet: the pages are in prescription_ink and there are no medicine lines. */
+  handwritten?: boolean | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** The pen writing of a handwritten prescription: one transparent PNG (data URL) per page. */
+export interface PrescriptionInkRow extends Row {
+  id: number;
+  hospital_id: number;
+  prescription_id: number;
+  paper: "letterhead" | "plain";
+  pages: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DischargeSummaryRow extends Row {
+  id: number;
+  hospital_id: number;
+  admission_id: number;
+  patient_id: number | null;
+  status: "Draft" | "Final";
+  /** The written parts (see types/discharge-summary). */
+  content: Record<string, unknown>;
+  /** The header details as they were when it was finalised; null while a draft. */
+  facts?: Record<string, unknown> | null;
+  version: number;
+  updated_by?: string | null;
+  finalised_by?: string | null;
+  finalised_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -1606,6 +1642,45 @@ export interface SignatureAssetRow extends Row {
   /** On a doctor's signature: forms sent to them are signed automatically. */
   auto_sign?: boolean;
   updated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Staff chat: one hospital-wide channel, one-to-one chats and groups. (The KAYA AI assistant has its own chat_threads.) */
+export interface TeamConversationRow extends Row {
+  id: number;
+  hospital_id: number;
+  kind: "everyone" | "direct" | "group";
+  /** Unique: "everyone:<hospital>", "direct:<hospital>:<low user>:<high user>" or "group:<random>". */
+  key: string;
+  /** A group's name ("" for the other kinds). */
+  name: string;
+  created_by: number | null;
+  last_message_id: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Who is in a conversation and how far they have read. For the hospital-wide channel this only records reading. */
+export interface TeamMemberRow extends Row {
+  id: number;
+  hospital_id: number;
+  conversation_id: number;
+  user_id: number;
+  role: "admin" | "member";
+  /** Only messages with a larger id are visible to this person (a late joiner doesn't get a group's history). */
+  from_message_id: number;
+  last_read_message_id: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeamMessageRow extends Row {
+  id: number;
+  hospital_id: number;
+  conversation_id: number;
+  sender_id: number;
+  body: string;
   created_at: string;
   updated_at: string;
 }
