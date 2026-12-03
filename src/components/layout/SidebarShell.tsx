@@ -15,6 +15,7 @@ import { TourProvider } from "@/components/training/TourProvider";
 import { LiveAppointmentsListener } from "@/components/live/LiveAppointmentsListener";
 import { LiveToasts } from "@/components/live/LiveToasts";
 import { FULL_SCREEN_ROUTES } from "@/lib/layout-routes";
+import { TeamChatProvider } from "@/components/team-chat/TeamChatProvider";
 
 /** Width of the AI drawer when it sits beside the page. */
 const AI_WIDTH = 400;
@@ -47,6 +48,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
     <BreadcrumbProvider>
       <TourProvider>
       <LoyaltyRankProvider>
+      <TeamChatProvider>
       <LiveAppointmentsListener />
       <LiveToasts />
       {/* The app frame is fixed to the screen: sidebar and header never move, and the page panel below is the one
@@ -93,6 +95,7 @@ export function SidebarShell({ children }: { children: React.ReactNode }) {
         />
         {!fullScreen && <ChatWidget open={aiOpen} onOpenChange={setAiOpen} />}
       </div>
+      </TeamChatProvider>
       </LoyaltyRankProvider>
       </TourProvider>
     </BreadcrumbProvider>

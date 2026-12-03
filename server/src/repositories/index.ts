@@ -14,6 +14,11 @@ import type {
   CaseFileEntryRow,
   SignatureAssetRow,
   NotificationRow,
+  TeamConversationRow,
+  PrescriptionInkRow,
+  DischargeSummaryRow,
+  TeamMemberRow,
+  TeamMessageRow,
   AiTokenLimitRow,
   AiTokenGrantRow,
   AppointmentRow,
@@ -480,6 +485,11 @@ export const usersRepo = createRepository<UserRow, UserRow>(
   TABLES.users,
   (row) => row,
 );
+export const dischargeSummariesRepo = createRepository<DischargeSummaryRow, DischargeSummaryRow>(TABLES.dischargeSummaries, (row) => row);
+export const prescriptionInkRepo = createRepository<PrescriptionInkRow, PrescriptionInkRow>(TABLES.prescriptionInk, (row) => row);
+export const teamConversationsRepo = createRepository<TeamConversationRow, TeamConversationRow>(TABLES.teamConversations, (row) => row);
+export const teamMembersRepo = createRepository<TeamMemberRow, TeamMemberRow>(TABLES.teamMembers, (row) => row);
+export const teamMessagesRepo = createRepository<TeamMessageRow, TeamMessageRow>(TABLES.teamMessages, (row) => row);
 export const wardsRepo = createRepository<WardRow, WardRow>(
   TABLES.wards,
   (row) => row,

@@ -14,7 +14,7 @@ import { FormRow, FormInput, FormTextarea } from "@/components/shared/FormRow";
 import { SearchSelect } from "@/components/shared/SearchSelect";
 import { Modal } from "@/components/shared/Modal";
 import Link from "next/link";
-import { ChevronDown, Plus, Trash2, Pencil, Search, Zap, Loader2, Pill, Printer, Download, FileText } from "lucide-react";
+import { ChevronDown, Plus, Trash2, Pencil, Search, Zap, Loader2, Pill, Printer, Download, FileText, PenLine } from "lucide-react";
 import { ConsultationForm, Section } from "@/components/consultation/ConsultationForm";
 import { DiagnosisPicker } from "@/components/consultation/DiagnosisPicker";
 import { emptyConsultation } from "@/lib/consultation/templates";
@@ -306,12 +306,17 @@ export default function NewPrescriptionPage() {
             Record the consultation: vitals, complaint, examination, diagnosis, treatment and advice.
           </p>
         </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+        <Link href="/prescriptions/pad" className="inline-flex h-[36px] shrink-0 items-center gap-2 rounded-full bg-[color:var(--brand)] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[color:var(--brand-hover)]">
+          <PenLine size={14} /> Write with pen
+        </Link>
         {/* A doctor's menu opens this form, so the prescriptions already written for their patients are one click away. */}
         {isDoctorUser && (
           <Link href="/prescriptions" className="inline-flex h-[36px] shrink-0 items-center gap-2 rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-4 text-[13px] text-[color:var(--ink)] transition-colors hover:bg-[color:var(--subtle)]">
             <FileText size={14} /> View patients&apos; prescriptions
           </Link>
         )}
+        </div>
       </div>
 
       {error && (

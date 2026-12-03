@@ -56,7 +56,7 @@ export function setMutationListener(fn: (() => void) | null): void {
   mutationListener = fn;
 }
 /** Writes that don't change hospital data, so they don't need to refresh the cache. */
-const NO_REFRESH = /^\/(auth\/(login|logout)|chat|scribe)(\/|$)/;
+const NO_REFRESH = /^\/(auth\/(login|logout)|chat|scribe|team-chat)(\/|$)/;
 
 async function request<T>(
   method: string,

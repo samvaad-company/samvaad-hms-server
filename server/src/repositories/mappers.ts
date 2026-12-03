@@ -373,6 +373,7 @@ export function toPrescriptionDTO(
     doctorId: r.doctor_id,
     createdAt: r.created_at,
     language: r.language ?? "English",
+    handwritten: r.handwritten === true,
     consultation: (r.consultation as PrescriptionDTO["consultation"]) ?? null,
     items: items.map(toPrescriptionItemDTO),
   };

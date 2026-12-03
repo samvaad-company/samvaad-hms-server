@@ -29,6 +29,8 @@ const SECONDARY: Record<string, string[]> = {
   [TABLES.medicines]: ["hospital_id", "name", "product_id"],
   [TABLES.prescriptions]: ["hospital_id", "status", "doctor_id", "patient_id", "rx_number"],
   [TABLES.prescriptionItems]: ["prescription_id"],
+  [TABLES.dischargeSummaries]: ["hospital_id", "admission_id"],
+  [TABLES.prescriptionInk]: ["prescription_id", "hospital_id"],
   [TABLES.pharmacyItems]: ["hospital_id", "status", "category", "name"],
   [TABLES.labTests]: ["hospital_id", "status", "patient_id", "report_status", "order_number", "priority", "doctor_id", "lab_center_id"],
   [TABLES.bills]: ["hospital_id", "status", "type", "patient_id", "bill_number"],
@@ -131,6 +133,9 @@ const SECONDARY: Record<string, string[]> = {
   [TABLES.chatThreads]: ["user_id", "updated_at"],
   [TABLES.chatMessages]: ["thread_id", "created_at", "patient_id"],
   [TABLES.loyaltyAdjustments]: ["hospital_id", "patient_id"],
+  [TABLES.teamConversations]: ["hospital_id"],
+  [TABLES.teamMembers]: ["user_id", "conversation_id"],
+  [TABLES.teamMessages]: ["hospital_id"],
   [TABLES.awarenessEvents]: ["hospital_id", "status", "published_at"],
   [TABLES.awarenessReads]: ["patient_id", "event_id"],
   [TABLES.caseFileEntries]: ["hospital_id", "admission_id", "form_key"],
@@ -177,6 +182,10 @@ export const UNIQUE_COMPOUND: { table: string; fields: string[]; ci?: boolean; n
   // One sheet per ward per day (a missing ward — the whole hospital — counts as one "ward" of its own).
   { table: TABLES.dietSheets, fields: ["hospital_id", "sheet_date", "ward_id"], name: "uniq_hospital_day_ward" },
   { table: TABLES.trainingProgress, fields: ["hospital_id", "user_id", "lesson_id"], name: "uniq_person_lesson" },
+  // Staff chat: one hospital channel and one chat per pair of people, and nobody is in a conversation twice.
+  { table: TABLES.teamConversations, fields: ["key"], name: "uniq_conversation_key" },
+  { table: TABLES.teamMembers, fields: ["conversation_id", "user_id"], name: "uniq_conversation_member" },
+  { table: TABLES.dischargeSummaries, fields: ["hospital_id", "admission_id"], name: "uniq_hospital_admission_summary" },
 ];
 
 export async function ensureCompoundUniques(db: Db): Promise<void> {
@@ -206,6 +215,8 @@ export async function ensureIndexes(db: Db): Promise<void> {
   });
 
   await Promise.all(jobs);
+  // Chat history and unread counts read one conversation's messages in id order.
+  await db.collection(TABLES.teamMessages).createIndex({ conversation_id: 1, id: -1 }, { name: "idx_conversation_id" });
 
   for (const u of UNIQUE_PARTIAL) {
     try {

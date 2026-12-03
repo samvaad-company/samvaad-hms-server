@@ -52,6 +52,7 @@ import {
   GitBranch,
   BadgeCheck,
   MessageCircle,
+  MessagesSquare,
   Gift,
   PillBottle,
   Cpu,
@@ -68,6 +69,7 @@ import {
 } from "lucide-react";
 import { type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { hasStaffChat } from "@/types/team-chat";
 import { useCollapsedGroups } from "@/lib/sidebar-groups";
 import { FULL_SCREEN_ROUTES } from "@/lib/layout-routes";
 import Image from "next/image";
@@ -93,6 +95,8 @@ interface NavItem {
   exact?: boolean;
   /** Where a Doctor account lands when it opens this item (the item still shows as active on its own pages). */
   doctorHref?: string;
+  /** Show only to accounts that have the staff chat. */
+  staffChat?: boolean;
   /** Single-key shortcut that opens this page (shown as a badge). Must be unique. */
   key?: string;
 }
@@ -109,6 +113,7 @@ const groups: NavGroup[] = [
       { href: "/home",               label: "Home",              icon: House, key: "H" },
       { href: "/attendance-kiosk",    label: "Attendance QR",     icon: QrCode,      resource: "attendance", key: "Q" },
       { href: "/training",            label: "Training",          icon: GraduationCap },
+      { href: "/messages",            label: "Messages",          icon: MessagesSquare, staffChat: true },
     ],
   },
   {
@@ -140,6 +145,7 @@ const groups: NavGroup[] = [
   {
     label: "Inpatient",
     items: [
+      { href: "/discharge-summaries", label: "Discharge summaries", icon: ClipboardCheck, resource: "ipd" },
       { href: "/ipd",           label: "IPD",           icon: BedDouble,  resource: "ipd", key: "I" },
       { href: "/nurse-station", label: "Nurse Station", icon: HeartPulse, resource: "nursing", key: "6" },
       { href: "/case-files",    label: "Case files",    icon: FolderOpen, resource: "casefile" },
@@ -263,6 +269,7 @@ export const Sidebar = memo(function Sidebar({ collapsed, onToggle, drawerOpen, 
             (item) =>
               (!item.resource || (user ? can(item.resource) : false)) &&
               (!item.anyResource || (user ? item.anyResource.some((r) => can(r, "write")) : false)) &&
+              (!item.staffChat || (!!user && hasStaffChat(user))) &&
               !item.hiddenForRoles?.includes(user?.role ?? "") &&
               (!item.onlyForRoles || item.onlyForRoles.includes(user?.role ?? "")),
           ),

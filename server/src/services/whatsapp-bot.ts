@@ -286,7 +286,7 @@ async function prescriptionsReply(hospitalId: number, phone: string): Promise<Re
   const { rows } = await prescriptionsRepo.listRows({ unpaged: true, filters: [{ column: "hospital_id", op: "eq", value: hospitalId }, { column: "patient_id", op: "eq", value: patient.id }] } as never);
   const list = (rows as PrescriptionRow[]).sort((a, b) => b.prescribed_date.localeCompare(a.prescribed_date) || b.id - a.id).slice(0, 3);
   if (!list.length) return { text: "There are no prescriptions on your record yet." };
-  return { text: `Your latest prescriptions:\n\n${list.map((r) => `• *${r.rx_number}* — ${niceDate(r.prescribed_date)} by ${r.doctor}${r.diagnosis ? `\n  ${r.diagnosis}` : ""}\n  ${r.medicine_count} medicine${r.medicine_count === 1 ? "" : "s"}`).join("\n")}\n\nFor the full prescription please collect it from the hospital or ask your doctor.` };
+  return { text: `Your latest prescriptions:\n\n${list.map((r) => `• *${r.rx_number}* — ${niceDate(r.prescribed_date)} by ${r.doctor}${r.diagnosis ? `\n  ${r.diagnosis}` : ""}\n  ${r.handwritten ? "Written by hand" : `${r.medicine_count} medicine${r.medicine_count === 1 ? "" : "s"}`}`).join("\n")}\n\nFor the full prescription please collect it from the hospital or ask your doctor.` };
 }
 
 // ── AI fallback ──────────────────────────────────────────────────────────────

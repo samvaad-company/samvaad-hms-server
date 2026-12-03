@@ -21,6 +21,7 @@ import { LANGS, durationLabel, remarksOf, timingLabel, toPattern, type Lang } fr
 import { Modal } from "@/components/shared/Modal";
 import { filledFields, bmiOf } from "@/lib/consultation/templates";
 import { ArrowLeft, Pill, Printer, Download, QrCode, HelpCircle, ChevronDown } from "lucide-react";
+import { HandwrittenRx } from "@/components/prescriptions/HandwrittenRx";
 import { PatientName } from "@/components/loyalty/PatientName";
 
 const SEVERITY_TAG: Record<RxFindingSeverity, string> = {
@@ -242,7 +243,7 @@ export default function PrescriptionDetailPage() {
 
   const menu: RowAction[] = [
     { label: "Share link", onClick: () => void shareDocument(title, window.location.href) },
-    { label: "Preview print copy", onClick: () => setShowPrintCopy((v) => !v) },
+    ...(rx.handwritten ? [] : [{ label: "Preview print copy", onClick: () => setShowPrintCopy((v) => !v) }]),
     ...(canWrite && rx.status !== "Dispensed"
       ? [{ label: "Mark dispensed", onClick: () => void run(() => api.post(`/prescriptions/${rx.id}/dispense`)).then(reload) }]
       : []),
@@ -294,6 +295,8 @@ export default function PrescriptionDetailPage() {
             )}
           </div>
 
+          {rx.handwritten && <HandwrittenRx rx={rx} doctor={doctor} />}
+          {!rx.handwritten && <>
           <AiReviewCard rxId={rx.id} medicineCount={rx.items.length} onReview={setReview} />
 
           {/* Medicines */}
@@ -337,6 +340,8 @@ export default function PrescriptionDetailPage() {
             </section>
           )}
 
+          </>}
+
           {showPrintCopy && (
             <button onClick={() => setShowPrintCopy(false)} className="self-start inline-flex items-center gap-1 text-[12px] text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] cursor-pointer">
               <ChevronDown size={14} /> Hide print copy
@@ -366,7 +371,7 @@ export default function PrescriptionDetailPage() {
       </div>
 
       {/* Print and download live at the bottom, where the prescription ends. */}
-      <div className="sticky bottom-0 z-30 border-t border-[color:var(--line)] bg-[color:var(--surface)]/95 backdrop-blur-sm">
+      {!rx.handwritten && <div className="sticky bottom-0 z-30 border-t border-[color:var(--line)] bg-[color:var(--surface)]/95 backdrop-blur-sm">
         <div className={`${tw.gutterX} flex flex-wrap items-center justify-end gap-3 py-3`}>
           <label className="flex items-center gap-2 text-[12px] text-[color:var(--ink-soft)]">Language
             <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} className="h-[34px] rounded-[8px] border border-[color:var(--line)] bg-[color:var(--surface)] px-2 text-[13px] text-[color:var(--ink)]">
@@ -376,7 +381,7 @@ export default function PrescriptionDetailPage() {
           <button onClick={() => setAsk("print")} className="inline-flex items-center gap-2 h-[36px] rounded-full border border-[color:var(--line)] bg-[color:var(--surface)] px-4 text-[13px] text-[color:var(--ink)] hover:bg-[color:var(--subtle)] cursor-pointer transition-colors"><Printer size={14} /> Print</button>
           <button onClick={() => setAsk("download")} className="inline-flex items-center gap-2 h-[36px] rounded-full bg-[color:var(--brand)] px-5 text-[13px] font-medium text-white hover:bg-[color:var(--brand-hover)] cursor-pointer transition-colors"><Download size={14} /> Download PDF</button>
         </div>
-      </div>
+      </div>}
       <Modal open={ask != null} onClose={() => setAsk(null)} width={520} title={ask === "print" ? "Print the prescription" : "Download the prescription"} subtitle="Choose how much goes on the copy for the patient."
         footer={(
           <>

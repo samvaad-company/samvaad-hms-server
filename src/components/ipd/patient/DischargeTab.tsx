@@ -183,6 +183,11 @@ export function DischargeTab({ ctx }: { ctx: ChartCtx }) {
         </Card>
       )}
 
+      <Card title="Discharge summary (printed)" hint="The patient's full summary: details, allergies, reports and treatment from the records, with the doctor's findings and advice. Written by a doctor or the hospital admin."
+        action={<Link href={`/ipd/${ctx.id}/discharge-summary`} className={`${btn.base} ${btn.solid}`}>Open discharge summary</Link>}>
+        {null}
+      </Card>
+
       <Card title="Discharge consents" hint="Leaving against medical advice, or the hospital's own going-home forms — in the patient's language" action={editable ? <button className={`${btn.base} ${btn.solid}`} onClick={() => setConsentOpen(true)}>New consent</button> : undefined}>
         {dischargeConsents.length === 0 ? <p className="py-4 text-center text-[13px] text-[color:var(--ink-soft)]">No consent made here yet. Use New consent — it opens in the patient&apos;s language.</p> : dischargeConsents.map((c) => (
           <div key={c.id} className="flex items-center gap-3 border-t border-[color:var(--subtle-2)] py-[8px] text-[13px] first:border-t-0"><span className="flex-1">{c.formTitle}</span><Pill tone={c.status === "Signed" ? "ok" : "warn"}>{c.status}</Pill></div>
