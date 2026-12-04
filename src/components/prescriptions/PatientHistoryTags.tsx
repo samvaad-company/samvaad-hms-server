@@ -7,7 +7,7 @@
  * history and today's medicines already typed in.
  */
 import { useEffect } from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles, TriangleAlert } from "lucide-react";
 import { useList } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth-context";
 import type { PatientDiagnosisDTO, PatientDTO } from "@/types/api";
@@ -105,7 +105,16 @@ export function PatientHistoryTags({ patient, diagnosesToday, medicinesToday, on
         <p className="text-[12px] text-[color:var(--ink-soft)]">{loading ? "Loading the history…" : "Nothing on record yet: no surgeries, illnesses or allergies."}</p>
       ) : (
         <div className="flex flex-col gap-2">
-          {GROUPS.filter((g) => tags[g.key].length > 0).map((g) => (
+          {/* Allergies come first, in solid warning colours, so they are seen before any medicine is chosen. */}
+          {tags.allergy.length > 0 && (
+            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[10px] border-2 border-[#d60022] bg-[#ffe9e9] px-3 py-[10px]">
+              <span className="inline-flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-[#b3001b]"><TriangleAlert size={18} /> Allergy warning</span>
+              <div className="flex flex-wrap gap-1.5">
+                {tags.allergy.map((t) => <span key={t.text} title={t.hint} className="rounded-full bg-[#d60022] px-3 py-[4px] text-[13px] font-semibold text-white">{t.text}</span>)}
+              </div>
+            </div>
+          )}
+          {GROUPS.filter((g) => g.key !== "allergy" && tags[g.key].length > 0).map((g) => (
             <div key={g.key} className="flex flex-wrap items-center gap-2">
               <span className="w-[190px] shrink-0 text-[11px] font-medium uppercase tracking-wide text-[color:var(--ink-soft)]">{g.label}</span>
               <div className="flex flex-wrap gap-1.5">

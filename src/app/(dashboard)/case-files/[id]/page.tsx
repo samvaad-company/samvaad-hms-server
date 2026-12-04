@@ -29,7 +29,7 @@ export default function CaseFilePage() {
   const { id } = useParams<{ id: string }>();
   const { can, user } = useAuth();
   const { item: file, loading, error, reload } = useItem<CaseFileDTO>(`/casefile/${id}`);
-  useBreadcrumb("/case-files", "Case files", file ? file.patient.name : "Case file");
+  useBreadcrumb("/case-files", "IPD case file", file ? file.patient.name : "IPD case file");
 
   const [keyChoice, setKey] = useState<string>("");
   const [drafts, setDrafts] = useState<Record<string, Record<string, unknown>>>({});

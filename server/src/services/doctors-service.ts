@@ -11,6 +11,7 @@ import {
 import { toDoctorDTO, toAppointmentDTO, toOpdDTO } from "@/repositories/mappers";
 import { type QueryOptions } from "@/db/adapter";
 import { type DoctorRow } from "@/db/tables";
+import { removeCertificates } from "@/services/doctor-certificates-service";
 import { validate, validatePartial } from "@/lib/validation";
 import { ValidationError } from "@/lib/errors";
 import { audit } from "@/services/audit";
@@ -172,5 +173,6 @@ export async function deleteDoctor(id: number, actor: Session) {
   const existing = await doctorsRepo.getRow(id);
   assertOwnedByHospital(existing, actor, "Doctor");
   await doctorsRepo.remove(id);
+  await removeCertificates(existing as DoctorRow);
   await audit(actor, "delete", "doctor", id);
 }

@@ -183,7 +183,7 @@ export const TOURS: Record<string, Step[]> = {
     { title: "Open one", body: "Choose a date range, then export to CSV or print it.", target: btn("Day book - OPD", "main") },
   ],
   audit: [
-    open("/audit", "Audit"),
+    open("/audit", "Register"),
     { title: "Every change, recorded", body: "Who did what and when, newest first. Open a row for the detail.", target: { text: "Search summary", scope: "main", kind: "input" }, route: "/audit" },
     { title: "Filter it", body: "By module, action, person or date.", target: { text: "Module", scope: "main", kind: "input" } },
     { title: "Prove it hasn't been altered", body: "Each entry is linked to the one before it. Verify chain checks nothing was edited or removed.", target: btn("Verify chain", "main") },

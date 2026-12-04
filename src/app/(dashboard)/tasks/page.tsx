@@ -103,9 +103,9 @@ function TaskCard({
       </div>
       <div className="flex items-center gap-1 border-t border-[color:var(--subtle-2)] pt-2">
         <div className="w-5 h-5 rounded-full bg-[color:var(--brand-soft)] flex items-center justify-center text-[9px] font-medium text-[color:var(--brand)] shrink-0">
-          {task.assigneeName.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+          {task.assigneeNames.length > 1 ? task.assigneeNames.length : task.assigneeName.split(" ").map((n) => n[0]).join("").slice(0, 2)}
         </div>
-        <span className="text-[11px] text-[color:var(--ink-soft)] truncate flex-1">{task.assigneeName}</span>
+        <span title={task.assigneeName} className="text-[11px] text-[color:var(--ink-soft)] truncate flex-1">{task.assigneeName}</span>
         <select
           value={task.status}
           disabled={!canWrite}
@@ -136,22 +136,21 @@ function TaskModal({
     title: task?.title ?? "",
     description: task?.description ?? "",
     goal: task?.goal ?? "",
-    assigneeId: task?.assigneeId ? String(task.assigneeId) : "",
     priority: task?.priority ?? "Medium",
     status: task?.status ?? "To Do",
     dueDate: task ? toDateInputValue(task.dueDate) : "",
   });
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const [assignees, setAssignees] = useState<number[]>(task?.assigneeIds ?? []);
+  const [find, setFind] = useState("");
 
   async function save() {
     if (!form.title.trim()) return;
-    const assignee = staff.find((s) => String(s.id) === form.assigneeId);
     const body = {
       title: form.title,
       description: form.description,
       goal: form.goal,
-      assigneeId: form.assigneeId ? Number(form.assigneeId) : undefined,
-      assigneeName: assignee?.name,
+      assigneeIds: assignees,
       priority: form.priority,
       status: form.status,
       // Omit an empty due date on edit so an unparseable existing value isn't wiped.
@@ -195,7 +194,31 @@ function TaskModal({
         <div className="col-span-2"><FormRow label="Task Title *"><FormInput placeholder="What needs to be done?" value={form.title} onChange={(v) => set("title", v)} disabled={!canWrite} /></FormRow></div>
         <div className="col-span-2"><FormRow label="Description"><FormTextarea placeholder="Details, checklist, context…" value={form.description} onChange={(v) => set("description", v)} disabled={!canWrite} /></FormRow></div>
         <FormRow label="Goal / Objective"><FormInput placeholder="e.g. OT Readiness" value={form.goal} onChange={(v) => set("goal", v)} disabled={!canWrite} /></FormRow>
-        <FormRow label="Assign To *"><FormSelect placeholder="Select staff" value={form.assigneeId} onChange={(v) => set("assigneeId", v)} options={staff.map((s) => ({ value: String(s.id), label: `${s.name} — ${s.role}` }))} disabled={!canWrite} /></FormRow>
+        <div className="col-span-2">
+          <FormRow label={`Assign To * (${assignees.length} selected)`}>
+            {assignees.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {staff.filter((s) => assignees.includes(s.id)).map((s) => (
+                  <button key={s.id} type="button" disabled={!canWrite} onClick={() => setAssignees((a) => a.filter((x) => x !== s.id))} title="Remove"
+                    className="rounded-full bg-[color:var(--brand-soft)] px-3 py-[3px] text-[12px] text-[color:var(--brand)]">{s.name}{canWrite ? " ✕" : ""}</button>
+                ))}
+              </div>
+            )}
+            {canWrite && (
+              <div className="rounded-[8px] border border-[color:var(--line)] bg-[color:var(--subtle)]">
+                <input aria-label="Search staff" placeholder="Search staff by name or role…" value={find} onChange={(e) => setFind(e.target.value)} className="h-[38px] w-full border-b border-[color:var(--line)] bg-transparent px-3 text-[13px] text-[color:var(--ink)] outline-none" />
+                <div className="max-h-[150px] overflow-auto py-1">
+                  {staff.filter((s) => `${s.name} ${s.role}`.toLowerCase().includes(find.trim().toLowerCase())).map((s) => (
+                    <label key={s.id} className="flex cursor-pointer items-center gap-2 px-3 py-[5px] text-[13px] text-[color:var(--ink)] hover:bg-[color:var(--surface)]">
+                      <input type="checkbox" checked={assignees.includes(s.id)} onChange={(e) => setAssignees((a) => (e.target.checked ? [...a, s.id] : a.filter((x) => x !== s.id)))} />
+                      {s.name} <span className="text-[color:var(--ink-soft)]">— {s.role}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+          </FormRow>
+        </div>
         <FormRow label="Priority"><FormSelect value={form.priority} onChange={(v) => set("priority", v)} options={PRIORITIES.map((p) => ({ value: p, label: p }))} disabled={!canWrite} /></FormRow>
         <FormRow label="Due Date"><FormInput type="date" value={form.dueDate} onChange={(v) => set("dueDate", v)} disabled={!canWrite} /></FormRow>
         {task && (

@@ -87,6 +87,19 @@ export function TodayPatientPicker({ patientId, patients, canPickAny, isDoctor =
       className={`cursor-pointer rounded-[6px] px-3 py-[6px] text-[12px] ${tab === id ? "bg-[color:var(--surface)] font-semibold text-[color:var(--brand)] shadow-sm" : "text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]"}`}>{label}</button>
   );
 
+  // Once a patient is chosen the queue gets out of the way; clearing the patient brings it back.
+  if (chosen) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="inline-flex items-center gap-2 rounded-full bg-[color:var(--brand-soft)] px-3 py-[6px] text-[13px] text-[color:var(--brand)]">
+          <b>{chosen.name}</b><span className="text-[color:var(--ink-soft)]">{chosen.patientId ?? ""}</span>
+          <button type="button" aria-label="Clear patient" onClick={() => onSelect("", null)} className="cursor-pointer"><X size={14} /></button>
+        </span>
+        <button type="button" onClick={() => onSelect("", null)} className="cursor-pointer text-[12px] text-[color:var(--brand)] hover:underline">Change patient</button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -95,12 +108,6 @@ export function TodayPatientPicker({ patientId, patients, canPickAny, isDoctor =
           {isDoctor && tabBtn("mine", `My patients${mine.length ? ` (${mine.length})` : ""}`)}
           {canPickAny && tabBtn("all", "All patients")}
         </div>
-        {chosen && (
-          <span className="inline-flex items-center gap-2 rounded-full bg-[color:var(--brand-soft)] px-3 py-[4px] text-[12px] text-[color:var(--brand)]">
-            <b>{chosen.name}</b><span className="text-[color:var(--ink-soft)]">{chosen.patientId ?? ""}</span>
-            <button type="button" aria-label="Clear patient" onClick={() => onSelect("", null)} className="cursor-pointer"><X size={13} /></button>
-          </span>
-        )}
       </div>
 
       {tab === "mine" && isDoctor ? (

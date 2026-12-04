@@ -335,6 +335,7 @@ export function toDoctorDTO(r: DoctorRow): DoctorDTO {
     slotMinutes: 60 / patientsPerHourOf(r),
     videoEnabled: !!r.video_enabled,
     videoHours: Array.isArray(r.video_hours) ? r.video_hours : [],
+    certificates: { registration: r.certificates?.registration?.fileName ?? null, degree: r.certificates?.degree?.fileName ?? null },
   };
 }
 
@@ -1264,6 +1265,8 @@ export function toTaskDTO(r: TaskRow): TaskDTO {
     goal: r.goal,
     assigneeId: r.assignee_id,
     assigneeName: r.assignee_name,
+    assigneeIds: r.assignee_ids ?? (r.assignee_id != null ? [r.assignee_id] : []),
+    assigneeNames: r.assignee_names ?? (r.assignee_name ? [r.assignee_name] : []),
     assignedBy: r.assigned_by,
     priority: r.priority as TaskPriority,
     status: r.status as TaskStatus,
