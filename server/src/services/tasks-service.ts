@@ -10,6 +10,7 @@ import { validate, validatePartial } from "@/lib/validation";
 import { displayDate, isoDate } from "@/services/helpers";
 import { audit } from "@/services/audit";
 import { type Session } from "@/auth/session";
+import { BadRequestError } from "@/lib/errors";
 import { scopeToHospital, assertOwnedByHospital } from "@/services/hospital-scope";
 
 export const TASK_STATUSES = ["To Do", "In Progress", "Blocked", "Done"] as const;
@@ -34,8 +35,36 @@ export const TASKS_LIST_CONFIG = {
 };
 
 export async function listTasks(options: QueryOptions, actor: Session) {
-  return tasksRepo.list(scopeToHospital(options, actor));
+  // "Tasks of this person" must also find the ones shared with others, which a plain column match would miss.
+  const byName = options.filters?.find((f) => f.column === "assignee_name" && f.op === "eq");
+  if (!byName) return tasksRepo.list(scopeToHospital(options, actor));
+  const rest = { ...options, filters: options.filters!.filter((f) => f !== byName) };
+  const { rows } = await tasksRepo.list({ ...scopeToHospital(rest, actor), unpaged: true });
+  const mine = rows.filter((t) => t.assigneeNames.includes(String(byName.value)));
+  const size = options.pageSize ?? 50;
+  return { rows: options.unpaged ? mine : mine.slice(((options.page ?? 1) - 1) * size, (options.page ?? 1) * size), total: mine.length };
 }
+
+/** The people picked for a task: staff of this hospital only. */
+async function assigneesOf(input: unknown, actor: Session) {
+  const raw = (input as { assigneeIds?: unknown }).assigneeIds;
+  if (!Array.isArray(raw) || raw.length > 50 || raw.some((x) => !Number.isInteger(x) || (x as number) < 1)) {
+    throw new BadRequestError("assigneeIds must be a list of up to 50 staff");
+  }
+  const people = [];
+  for (const id of [...new Set(raw as number[])]) {
+    const person = await staffRepo.getRow(id);
+    assertOwnedByHospital(person, actor, "Staff member");
+    people.push(person!);
+  }
+  return {
+    assignee_ids: people.map((p) => p.id),
+    assignee_names: people.map((p) => p.name),
+    assignee_id: people[0]?.id ?? null,
+    assignee_name: people.map((p) => p.name).join(", ") || "Unassigned",
+  };
+}
+const hasList = (input: unknown) => Boolean(input && typeof input === "object" && "assigneeIds" in input);
 
 export async function getTask(id: number, actor: Session) {
   const row = await tasksRepo.getRow(id);
@@ -62,8 +91,8 @@ export async function createTask(input: unknown, actor: Session) {
     title: data.title,
     description: data.description,
     goal: data.goal,
-    assignee_id: data.assigneeId ?? null,
-    assignee_name: assigneeName,
+    // One person given the old way, or a list of them.
+    ...(hasList(input) ? await assigneesOf(input, actor) : { assignee_id: data.assigneeId ?? null, assignee_name: assigneeName, assignee_ids: data.assigneeId ? [data.assigneeId] : [], assignee_names: assigneeName === "Unassigned" ? [] : [assigneeName] }),
     assigned_by: actor.name,
     priority: data.priority,
     status: data.status,
@@ -81,11 +110,16 @@ export async function updateTask(id: number, input: unknown, actor: Session) {
   if ("title" in data) patch.title = data.title;
   if ("description" in data) patch.description = data.description;
   if ("goal" in data) patch.goal = data.goal;
-  if ("assigneeId" in data) {
+  if (hasList(input)) {
+    Object.assign(patch, await assigneesOf(input, actor));
+  } else if ("assigneeId" in data) {
     patch.assignee_id = data.assigneeId ?? null;
     patch.assignee_name = await resolveAssigneeName(data.assigneeId, data.assigneeName);
+    patch.assignee_ids = data.assigneeId ? [data.assigneeId] : [];
+    patch.assignee_names = [patch.assignee_name];
   } else if ("assigneeName" in data) {
     patch.assignee_name = data.assigneeName;
+    patch.assignee_names = [data.assigneeName];
   }
   if ("priority" in data) patch.priority = data.priority;
   if ("status" in data) patch.status = data.status;

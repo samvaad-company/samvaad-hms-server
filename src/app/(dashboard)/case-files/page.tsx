@@ -23,8 +23,8 @@ export default function CaseFilesPage() {
 
   return (
     <>
-      <PageHeader title="Case files" subtitle="The sheets kept with each admitted patient: progress notes, treatment sheet, charts, handover and the admission history."
-        stats={[{ icon: FolderOpen, value: String((item ?? []).length), label: tab === "All" ? "Case files" : tab }]} dateRange={false} />
+      <PageHeader title="IPD case file" subtitle="The sheets kept with each admitted patient: progress notes, treatment sheet, charts, handover and the admission history."
+        stats={[{ icon: FolderOpen, value: String((item ?? []).length), label: tab === "All" ? "IPD case files" : tab }]} dateRange={false} />
       <div className={`${tw.gutterX} mb-[30px]`}>
         <div className={`${tw.surface.card} ${tw.radius.card} overflow-hidden`} style={{ minHeight: 360 }}>
           <TabBar tabs={[{ id: "Admitted", label: "Admitted" }, { id: "Discharged", label: "Discharged" }, { id: "All", label: "All" }]} activeTab={tab} onTabChange={setTab} />

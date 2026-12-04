@@ -28,10 +28,12 @@ import { NursingTab } from "@/components/ipd/patient/NursingTab";
 import { ConsentsTab, InsuranceTab } from "@/components/ipd/patient/PaperworkTabs";
 import { BedsideTab } from "@/components/ipd/patient/BedsideTab";
 import { DischargeTab } from "@/components/ipd/patient/DischargeTab";
+import { PrescriptionsTab } from "@/components/ipd/patient/PrescriptionsTab";
 import { TimelineTab } from "@/components/ipd/patient/TimelineTab";
 import { ErrorLine, Pill, btn, done, inr, type ChartCtx } from "@/components/ipd/patient/ui";
 
 const TABS = [
+  { id: "prescriptions", label: "Prescriptions" },
   { id: "summary", label: "Summary" },
   { id: "sheet", label: "Treatment sheet" },
   { id: "rounds", label: "Rounds & notes" },
@@ -170,7 +172,7 @@ export default function IpdPatientPage() {
       <div className={`${tw.gutterX} mb-[30px]`}>
         <div className={`${tw.surface.card} ${tw.radius.card} overflow-hidden`} style={{ minHeight: 500 }}>
           <nav aria-label="Patient chart" className="flex gap-1 overflow-x-auto border-b border-[color:var(--line)] px-3 sm:px-5">
-            {TABS.map((t) => (
+            {TABS.filter((t) => t.id !== "prescriptions" || can("prescriptions")).map((t) => (
               <button key={t.id} type="button" onClick={() => go(t.id)} aria-current={tab === t.id ? "page" : undefined}
                 className={`flex shrink-0 cursor-pointer items-center gap-[6px] whitespace-nowrap border-b-2 px-3 py-[13px] text-[13px] transition-colors ${tab === t.id ? "border-[color:var(--brand)] text-[color:var(--brand)]" : "border-transparent text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]"}`}>
                 {t.label}
@@ -179,6 +181,7 @@ export default function IpdPatientPage() {
               </button>
             ))}
           </nav>
+          {tab === "prescriptions" && can("prescriptions") && <PrescriptionsTab ctx={ctx} />}
           {tab === "summary" && <SummaryTab ctx={ctx} />}
           {tab === "sheet" && <SheetTab ctx={ctx} />}
           {tab === "rounds" && <RoundsTab ctx={ctx} />}

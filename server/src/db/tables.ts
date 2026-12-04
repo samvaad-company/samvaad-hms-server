@@ -22,6 +22,9 @@ export const TABLES = {
   prescriptionItems: "prescription_items",
   prescriptionInk: "prescription_ink",
   dischargeSummaries: "discharge_summaries",
+  nurseTasks: "nurse_tasks",
+  nurseDailyItems: "nurse_daily_items",
+  nurseDailyTicks: "nurse_daily_ticks",
   pharmacyItems: "pharmacy_items",
   labTests: "lab_tests",
   bills: "bills",
@@ -210,6 +213,8 @@ export interface DoctorRow extends Row {
   video_enabled?: boolean;
   /** Weekly hours reserved for video consultations; outside them the doctor's hours are in-person only. */
   video_hours?: { day: string; start: string; end: string }[] | null;
+  /** Uploaded certificates, by kind. `key` is the storage key and never leaves the server. */
+  certificates?: Partial<Record<"registration" | "degree", { key: string; fileName: string; mimeType: string; uploadedBy: string; uploadedAt: string }>> | null;
   created_at: string;
   updated_at: string;
 }
@@ -437,6 +442,49 @@ export interface PrescriptionInkRow extends Row {
   prescription_id: number;
   paper: "letterhead" | "plain";
   pages: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NurseTaskRow extends Row {
+  id: number;
+  hospital_id: number;
+  title: string;
+  details: string;
+  patient_name: string;
+  priority: "Normal" | "Urgent";
+  due_on: string;
+  /** User ids and names of the nurses it is given to. */
+  nurse_ids: number[];
+  nurse_names: string[];
+  assigned_by: string;
+  assigned_by_user: number;
+  done_by?: string | null;
+  done_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NurseDailyItemRow extends Row {
+  id: number;
+  hospital_id: number;
+  title: string;
+  added_on: string;
+  /** From this day it is no longer asked for. */
+  removed_on?: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NurseDailyTickRow extends Row {
+  id: number;
+  hospital_id: number;
+  tick_date: string;
+  user_id: number;
+  nurse_name: string;
+  item_id: number;
+  done_at: string;
   created_at: string;
   updated_at: string;
 }
@@ -1490,6 +1538,9 @@ export interface TaskRow extends Row {
   goal: string;
   assignee_id: number | null;
   assignee_name: string;
+  /** Everyone the task is given to; older tasks have only assignee_id / assignee_name. */
+  assignee_ids?: number[] | null;
+  assignee_names?: string[] | null;
   assigned_by: string;
   priority: string;
   status: string;

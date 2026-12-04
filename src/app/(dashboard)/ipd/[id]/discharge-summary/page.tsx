@@ -11,6 +11,7 @@ import { useBreadcrumb } from "@/lib/breadcrumb-context";
 import { outputSheets } from "@/lib/sheets-pdf";
 import { useHospital } from "@/components/shared/DocumentLetterhead";
 import { ScaledSheet, SHEET_W } from "@/components/prescriptions/HandwritingSheet";
+import { DischargeMedicines, type PrescribedAdvice } from "@/components/discharge/DischargeMedicines";
 import { DischargeSummaryPages } from "@/components/discharge/DischargeSummaryPages";
 import { SUMMARY_SECTIONS, type DischargeSummaryDTO, type ExtraKey, type SectionKey, type SummaryContent } from "@/types/discharge-summary";
 
@@ -53,6 +54,16 @@ function Editor({ initial }: { initial: DischargeSummaryDTO }) {
   }, [dirty]);
 
   const set = (key: SectionKey | ExtraKey, value: string) => { reset(); setDirty(true); setContent((c) => ({ ...c, [key]: value })); };
+  const append = (key: SectionKey, added: string[]) => {
+    reset();
+    setDirty(true);
+    setContent((c) => {
+      const have = c[key].split("\n").map((l) => l.trim().toLowerCase());
+      const fresh = added.flatMap((a) => a.split("\n")).filter((l) => l.trim() && !have.includes(l.trim().toLowerCase()));
+      return fresh.length ? { ...c, [key]: [c[key].trimEnd(), ...fresh].filter(Boolean).join("\n") } : c;
+    });
+  };
+  const takeAdvice = (a: PrescribedAdvice) => { append("dischargeAdvice", [a.advice]); append("dietAdvice", [a.diet]); append("followUp", [a.followUp]); };
   const missing = SUMMARY_SECTIONS.filter((s) => s.required && !content[s.key].trim()).map((s) => s.title);
 
   function take(next: DischargeSummaryDTO | undefined) {
@@ -102,7 +113,7 @@ function Editor({ initial }: { initial: DischargeSummaryDTO }) {
           <p className="rounded-[8px] bg-[color:var(--brand-soft)] px-3 py-2 text-[12px] text-[color:var(--ink)]">
             Parts marked <b>From records</b> are filled from the chart: check them. Parts marked <b>Doctor writes</b> need your judgement. The patient and admission details are added to the top automatically.
           </p>
-          {SUMMARY_SECTIONS.map((s) => (
+          {SUMMARY_SECTIONS.filter((s) => s.key !== "dischargeAdvice").map((s) => (
             <section key={s.key} className={`${tw.surface.card} ${tw.radius.card} p-4`}>
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <label htmlFor={s.key} className="text-[13px] font-medium text-[color:var(--ink)]">{s.title}{s.required ? " *" : ""}</label>
@@ -114,7 +125,16 @@ function Editor({ initial }: { initial: DischargeSummaryDTO }) {
                   </button>
                 )}
               </div>
+              {s.key === "dischargeTreatment" && editable && (
+                <DischargeMedicines patientId={doc.patientId} current={content.dischargeTreatment} onAdd={(l) => append("dischargeTreatment", l)} onAdvice={takeAdvice} />
+              )}
               <textarea id={s.key} rows={s.rows} maxLength={8000} disabled={!editable} value={content[s.key]} onChange={(e) => set(s.key, e.target.value)} className={field} />
+              {s.key === "dischargeTreatment" && (
+                <>
+                  <label htmlFor="dischargeAdvice" className="mt-3 mb-2 block text-[13px] font-medium text-[color:var(--ink)]">Advice on discharge *</label>
+                  <textarea id="dischargeAdvice" rows={6} maxLength={8000} disabled={!editable} value={content.dischargeAdvice} onChange={(e) => set("dischargeAdvice", e.target.value)} className={field} />
+                </>
+              )}
             </section>
           ))}
           <section className={`${tw.surface.card} ${tw.radius.card} grid gap-3 p-4 sm:grid-cols-3`}>

@@ -46,7 +46,8 @@ let readyPromise: Promise<DatabaseAdapter> | null = null;
 // v26: staff chat collections and indexes.
 // v27: handwritten prescription pages.
 // v28: discharge summaries.
-const MONGO_SCHEMA_VERSION = 28;
+// v29: nurse tasks and the daily nurse checklist.
+const MONGO_SCHEMA_VERSION = 29;
 
 async function runMongoMaintenance(mongo: MongoAdapter): Promise<void> {
   try {

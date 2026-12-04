@@ -268,6 +268,8 @@ export interface DoctorDTO extends Doctor {
   /** The doctor takes video consultations (needs the hospital's switch on as well) and the weekly hours reserved for them. */
   videoEnabled: boolean;
   videoHours: { day: string; start: string; end: string }[];
+  /** File names of the uploaded certificates; null when not uploaded. */
+  certificates: { registration: string | null; degree: string | null };
 }
 
 export interface DoctorScheduleDTO {
@@ -1271,6 +1273,8 @@ export interface FollowUpDTO {
   reschedules: number;
   note: string;
   createdAt: string;
+  /** The patient's phone, to call them. List only. */
+  phone?: string;
 }
 
 export interface FollowUpSummaryDTO {
@@ -1278,6 +1282,10 @@ export interface FollowUpSummaryDTO {
   overdue: number;
   dueToday: number;
   next14: number;
+  /** Pending and due from today up to 2 / 4 / 6 days ahead (each includes the shorter ones): who to call. */
+  within2: number;
+  within4: number;
+  within6: number;
   pending: number;
   done: number;
   missed: number;
@@ -1386,6 +1394,9 @@ export interface TaskDTO {
   goal: string;
   assigneeId: number | null;
   assigneeName: string;
+  /** Everyone the task is given to; assigneeName is their names together. */
+  assigneeIds: number[];
+  assigneeNames: string[];
   assignedBy: string;
   priority: TaskPriority;
   status: TaskStatus;

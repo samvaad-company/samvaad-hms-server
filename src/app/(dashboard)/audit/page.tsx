@@ -38,9 +38,9 @@ function Banner({ chain, checking }: { chain: AuditChainDTO; checking?: boolean 
 function Row({ e, open, toggle }: { e: AuditEntryDTO; open: boolean; toggle: () => void }) {
   return (
     <li className="border-b border-[color:var(--line)] last:border-b-0">
-      <button onClick={toggle} aria-expanded={open} className="grid w-full cursor-pointer items-center gap-x-3 gap-y-1 px-4 py-[9px] text-left text-[13px] hover:bg-[color:var(--faint)] max-lg:grid-cols-[minmax(0,1fr)_auto] lg:[grid-template-columns:150px_82px_minmax(0,1fr)_auto_20px] max-lg:[&>:nth-child(3)]:col-span-2 max-lg:[&>:nth-child(4)]:col-span-2 max-lg:[&>:nth-child(5)]:hidden">
+      <button onClick={toggle} aria-expanded={open} className="grid w-full cursor-pointer items-center gap-x-3 gap-y-1 px-4 py-[9px] text-left text-[13px] hover:bg-[color:var(--faint)] max-lg:grid-cols-[minmax(0,1fr)_auto] lg:[grid-template-columns:150px_170px_minmax(0,1fr)_auto_20px] max-lg:[&>:nth-child(3)]:col-span-2 max-lg:[&>:nth-child(4)]:col-span-2 max-lg:[&>:nth-child(5)]:hidden">
         <span className="font-mono text-[12px] text-[color:var(--ink-soft)]">{stamp(e.at)}</span>
-        <span className={`w-fit rounded-[6px] px-2 py-[2px] text-[12px] font-medium ${TONE[e.actionLabel] ?? TONE.Updated}`}>{e.actionLabel}</span>
+        <span title={e.actionLabel} className={`w-fit max-w-full truncate rounded-[6px] px-2 py-[2px] text-[12px] font-medium ${TONE[e.actionLabel] ?? TONE.Updated}`}>{e.actionLabel}</span>
         <span className="lg:truncate">{e.summary}</span>
         <span className="whitespace-nowrap font-mono text-[12px] text-[color:var(--ink-soft)]">{e.actor} <span className="ml-2">#{e.id}</span></span>
         <ChevronDown size={14} className={`text-[color:var(--ink-soft)] transition-transform ${open ? "rotate-180" : ""}`} />
@@ -80,7 +80,7 @@ export default function AuditPage() {
   const data = item ?? last;
 
   // Printing waits for the sheet to be on the page.
-  useEffect(() => { if (sheet) { const t = setTimeout(() => { printElement(printRef.current, "Audit trail"); setSheet(null); }, 50); return () => clearTimeout(t); } }, [sheet]);
+  useEffect(() => { if (sheet) { const t = setTimeout(() => { printElement(printRef.current, "Register"); setSheet(null); }, 50); return () => clearTimeout(t); } }, [sheet]);
 
   if (authLoading) return null;
   if (!can("admin", "read")) return <div className={`${tw.gutterX} pt-10`}><p className="text-[14px] text-[color:var(--ink-soft)]">The audit trail is available to hospital administrators.</p></div>;
@@ -107,7 +107,7 @@ export default function AuditPage() {
       <div className={`${tw.surface.card} ${tw.radius.card} overflow-hidden`}>
         <div className="flex items-center gap-3 border-b border-[color:var(--line)] px-5 py-3">
           <ScrollText size={16} className="text-[color:var(--ink-soft)]" />
-          <h1 className="text-[15px] font-semibold">Audit trail</h1>
+          <h1 className="text-[15px] font-semibold">Register</h1>
           <div className="ml-auto flex gap-2">
             <button onClick={verify} disabled={checking} className="inline-flex cursor-pointer items-center gap-[6px] rounded-[8px] border border-[color:var(--line)] bg-[color:var(--surface)] px-3 py-[6px] text-[13px] disabled:opacity-50"><ShieldCheck size={14} />Verify chain</button>
             <button onClick={() => exportAs("csv")} disabled={busy || !data?.total} className="inline-flex cursor-pointer items-center gap-[6px] rounded-[8px] border border-[color:var(--line)] bg-[color:var(--surface)] px-3 py-[6px] text-[13px] disabled:opacity-50"><Download size={14} />CSV</button>
@@ -143,7 +143,7 @@ export default function AuditPage() {
       {sheet && (
         <div className="hidden">
           <div ref={printRef}>
-            <h2>Audit trail · {dmy(new Date().toLocaleDateString("en-CA"))}</h2>
+            <h2>Register · {dmy(new Date().toLocaleDateString("en-CA"))}</h2>
             <table><thead><tr><th>#</th><th>When</th><th>Action</th><th>Summary</th><th>Actor</th></tr></thead>
               <tbody>{sheet.map((r) => <tr key={r.id}><td>{r.id}</td><td>{stamp(r.at)}</td><td>{r.actionLabel}</td><td>{r.summary}</td><td>{r.actor}</td></tr>)}</tbody></table>
           </div>

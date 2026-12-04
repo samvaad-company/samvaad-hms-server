@@ -17,6 +17,9 @@ import type {
   TeamConversationRow,
   PrescriptionInkRow,
   DischargeSummaryRow,
+  NurseTaskRow,
+  NurseDailyItemRow,
+  NurseDailyTickRow,
   TeamMemberRow,
   TeamMessageRow,
   AiTokenLimitRow,
@@ -486,6 +489,9 @@ export const usersRepo = createRepository<UserRow, UserRow>(
   (row) => row,
 );
 export const dischargeSummariesRepo = createRepository<DischargeSummaryRow, DischargeSummaryRow>(TABLES.dischargeSummaries, (row) => row);
+export const nurseTasksRepo = createRepository<NurseTaskRow, NurseTaskRow>(TABLES.nurseTasks, (row) => row);
+export const nurseDailyItemsRepo = createRepository<NurseDailyItemRow, NurseDailyItemRow>(TABLES.nurseDailyItems, (row) => row);
+export const nurseDailyTicksRepo = createRepository<NurseDailyTickRow, NurseDailyTickRow>(TABLES.nurseDailyTicks, (row) => row);
 export const prescriptionInkRepo = createRepository<PrescriptionInkRow, PrescriptionInkRow>(TABLES.prescriptionInk, (row) => row);
 export const teamConversationsRepo = createRepository<TeamConversationRow, TeamConversationRow>(TABLES.teamConversations, (row) => row);
 export const teamMembersRepo = createRepository<TeamMemberRow, TeamMemberRow>(TABLES.teamMembers, (row) => row);

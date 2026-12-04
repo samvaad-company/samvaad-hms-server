@@ -30,6 +30,9 @@ const SECONDARY: Record<string, string[]> = {
   [TABLES.prescriptions]: ["hospital_id", "status", "doctor_id", "patient_id", "rx_number"],
   [TABLES.prescriptionItems]: ["prescription_id"],
   [TABLES.dischargeSummaries]: ["hospital_id", "admission_id"],
+  [TABLES.nurseTasks]: ["hospital_id"],
+  [TABLES.nurseDailyItems]: ["hospital_id"],
+  [TABLES.nurseDailyTicks]: ["hospital_id", "tick_date"],
   [TABLES.prescriptionInk]: ["prescription_id", "hospital_id"],
   [TABLES.pharmacyItems]: ["hospital_id", "status", "category", "name"],
   [TABLES.labTests]: ["hospital_id", "status", "patient_id", "report_status", "order_number", "priority", "doctor_id", "lab_center_id"],
@@ -186,6 +189,7 @@ export const UNIQUE_COMPOUND: { table: string; fields: string[]; ci?: boolean; n
   { table: TABLES.teamConversations, fields: ["key"], name: "uniq_conversation_key" },
   { table: TABLES.teamMembers, fields: ["conversation_id", "user_id"], name: "uniq_conversation_member" },
   { table: TABLES.dischargeSummaries, fields: ["hospital_id", "admission_id"], name: "uniq_hospital_admission_summary" },
+  { table: TABLES.nurseDailyTicks, fields: ["hospital_id", "tick_date", "user_id", "item_id"], name: "uniq_nurse_day_item" },
 ];
 
 export async function ensureCompoundUniques(db: Db): Promise<void> {

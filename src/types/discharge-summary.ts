@@ -52,6 +52,8 @@ export interface SummaryFacts {
 
 export interface DischargeSummaryDTO {
   admissionId: number;
+  /** Whose prescriptions the discharge medicines can be fetched from. */
+  patientId: number | null;
   facts: SummaryFacts;
   /** What the records suggest for each part, offered to fill empty ones. */
   suggested: SummaryContent;

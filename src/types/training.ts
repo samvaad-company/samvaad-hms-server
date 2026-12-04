@@ -48,7 +48,7 @@ export const LESSONS: LessonMeta[] = [
   { id: "settings", title: "Settings", summary: "Clinic profile and branding, billing, notifications, security and appearance.", minutes: 1, icon: "Settings", group: "Set up", needs: { resource: "admin" }, roles: [...ADMINS] },
   { id: "analytics", title: "Analytics", summary: "The trend of collections and footfall, with today's numbers for revenue, OPD, beds, pharmacy and lab.", minutes: 1, icon: "BarChart3", group: "Reports", needs: { resource: "reports" }, roles: ["Super Admin", "Billing Exec"] },
   { id: "reports", title: "Reports", summary: "Ready-made reports for cashiers, billing, registers, clinical work and accounts.", minutes: 1, icon: "FileBarChart", group: "Reports", needs: { resource: "reports" }, roles: ["Super Admin", "Billing Exec", "IT Admin"] },
-  { id: "audit", title: "Audit", summary: "A tamper-evident record of who did what, ready for inspectors.", minutes: 1, icon: "ScrollText", group: "Reports", needs: { resource: "admin" }, roles: [...ADMINS] },
+  { id: "audit", title: "Register", summary: "A tamper-evident record of who did what, ready for inspectors.", minutes: 1, icon: "ScrollText", group: "Reports", needs: { resource: "admin" }, roles: [...ADMINS] },
 ];
 
 /** Roles that have a recommended list of their own. A role not named anywhere is shown the "everyone" lessons only. */

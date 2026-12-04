@@ -5,7 +5,8 @@
  * Done when the patient comes, or Missed when they are absent; a Missed one can be moved to a new date.
  */
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import Link from "next/link";
+import { CalendarPlus, Check, Phone, X } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { useItem, useList, useMutation } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth-context";
@@ -24,6 +25,13 @@ const FILTERS = [
   { id: "Done", label: "Done" },
   { id: "Missed", label: "Missed" },
   { id: "All", label: "All" },
+] as const;
+
+/** Pending follow-ups coming up within so many days (today included), to ring the patient and book them in. */
+const WINDOWS = [
+  { days: 2, label: "In 2 days (48 hrs)" },
+  { days: 4, label: "In 4 days" },
+  { days: 6, label: "In 6 days" },
 ] as const;
 
 const plusDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-CA"); };
@@ -119,12 +127,16 @@ export function FollowUpList() {
   const canWrite = can("followups", "write");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("Pending");
   const [search, setSearch] = useState("");
+  const [within, setWithin] = useState<2 | 4 | 6 | null>(null);
+  // A day window only makes sense for follow-ups still pending.
+  const status = within ? "Pending" : filter;
   const [modal, setModal] = useState<null | { kind: "new" } | { kind: "move"; f: FollowUpDTO }>(null);
 
-  const { items, loading, reload } = useList<FollowUpDTO>("/followups", { all: true, ...(filter !== "All" ? { status: filter } : {}), ...(search.trim() ? { search: search.trim() } : {}) });
+  const { items, loading, reload } = useList<FollowUpDTO>("/followups", { all: true, ...(status !== "All" ? { status } : {}), ...(search.trim() ? { search: search.trim() } : {}) });
   const { item: summary, reload: reloadSummary } = useItem<FollowUpSummaryDTO>("/followups/summary");
   const { dialog, remove, mutate } = useRowActions("followups", () => { reload(); reloadSummary(); });
-  const { rows, bar } = usePagination(items, "follow-ups");
+  const shown = within ? items.filter(f => f.dueOn >= todayIso() && f.dueOn <= plusDays(within)) : items;
+  const { rows, bar } = usePagination(shown, "follow-ups");
   const { run } = useMutation();
   const refresh = () => { reload(); reloadSummary(); };
 
@@ -153,13 +165,23 @@ export function FollowUpList() {
         )}
       </div>
 
+      <div className="px-3 sm:px-5 pb-3 flex items-center gap-2 flex-wrap" role="group" aria-label="Call ahead">
+        <span className="text-[12px] text-[color:var(--ink-soft)]">Call ahead:</span>
+        {WINDOWS.map(w => (
+          <button key={w.days} onClick={() => { setWithin(within === w.days ? null : w.days); setFilter("Pending"); }} aria-pressed={within === w.days}
+            className={`h-[30px] px-3 rounded-full text-[12.5px] border cursor-pointer transition-colors ${within === w.days ? "border-[color:var(--brand)] bg-[color:var(--brand)] text-white font-medium" : "border-[color:var(--line)] bg-[color:var(--surface)] text-[color:var(--ink)] hover:border-[color:var(--brand)]"}`}>
+            {w.label}{summary && <span className="ml-2 font-mono text-[11px] opacity-80">{summary[`within${w.days}`]}</span>}
+          </button>
+        ))}
+      </div>
+
       <div className="px-3 sm:px-5 pb-3 flex items-center gap-2 flex-wrap">
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search patient, doctor or reason…" aria-label="Search follow-ups"
           className="h-[34px] flex-1 min-w-[220px] rounded-[8px] border border-[color:var(--line)] bg-[color:var(--surface)] px-3 text-[13px] text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--brand)]" />
         <div className="flex gap-1 flex-wrap">
           {FILTERS.map(f => (
-            <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
-              className={`h-[28px] px-3 rounded-full text-[12px] border cursor-pointer transition-colors ${filter === f.id ? "border-[color:var(--brand)] bg-[color:var(--brand-soft)] text-[color:var(--ink)] font-medium" : "border-[color:var(--line)] text-[color:var(--ink-soft)] hover:bg-[color:var(--subtle)]"}`}>
+            <button key={f.id} onClick={() => { setFilter(f.id); setWithin(null); }} aria-pressed={!within && filter === f.id}
+              className={`h-[28px] px-3 rounded-full text-[12px] border cursor-pointer transition-colors ${!within && filter === f.id ? "border-[color:var(--brand)] bg-[color:var(--brand-soft)] text-[color:var(--ink)] font-medium" : "border-[color:var(--line)] text-[color:var(--ink-soft)] hover:bg-[color:var(--subtle)]"}`}>
               {f.label}{count(f.id) !== undefined && <span className="ml-1 font-mono text-[11px] opacity-70">{count(f.id)}</span>}
             </button>
           ))}
@@ -170,7 +192,7 @@ export function FollowUpList() {
         {loading ? (
           <p className="py-12 text-center text-[13px] text-[color:var(--ink-soft)]">Loading follow-ups…</p>
         ) : rows.length === 0 ? (
-          <p className="py-12 text-center text-[13px] text-[color:var(--ink-soft)]">{search || filter !== "Pending" ? "No follow-ups match." : "Nothing is due. All follow-ups are marked."}</p>
+          <p className="py-12 text-center text-[13px] text-[color:var(--ink-soft)]">{within ? `No pending follow-ups in the next ${within} days.` : search || filter !== "Pending" ? "No follow-ups match." : "Nothing is due. All follow-ups are marked."}</p>
         ) : rows.map(f => (
           <div key={f.id} className="flex items-center max-lg:flex-wrap gap-x-3 gap-y-2 rounded-[8px] border border-[color:var(--line)] bg-[color:var(--surface)] px-4 py-[9px] hover:border-[color:var(--brand-ring)] transition-colors">
             <div className="min-w-0 flex-1 max-lg:basis-[calc(100%-44px)]">
@@ -181,6 +203,12 @@ export function FollowUpList() {
               </p>
             </div>
             <span className="max-lg:order-3 max-lg:basis-full"><DateChip f={f} /></span>
+            {f.status !== "Done" && f.phone && (
+              <a href={`tel:${f.phone.replace(/[^\d+]/g, "")}`} title={`Call ${f.patientName}`} className="inline-flex items-center gap-1 h-[28px] px-3 rounded-[8px] border border-[color:var(--line)] text-[12px] text-[color:var(--ink)] hover:border-[color:var(--brand)]"><Phone size={13} /> {f.phone}</a>
+            )}
+            {f.status !== "Done" && f.patientId && can("appointments", "write") && (
+              <Link href={`/appointments/new?patientId=${f.patientId}`} className="inline-flex items-center gap-1 h-[28px] px-3 rounded-[8px] border border-[color:var(--brand)] text-[12px] text-[color:var(--brand)] hover:bg-[color:var(--brand-soft)]"><CalendarPlus size={13} /> Book</Link>
+            )}
             {canWrite && f.status !== "Done" && (
               <button onClick={() => mark(f, "done")} className="max-lg:hidden inline-flex items-center gap-1 h-[28px] px-3 rounded-[8px] border border-[color:var(--line)] text-[12px] text-[color:var(--ink)] hover:bg-[#e8fbef] hover:border-[#b6e8cf] cursor-pointer"><Check size={13} /> Done</button>
             )}

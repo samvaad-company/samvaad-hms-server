@@ -153,6 +153,7 @@ export async function getDischargeSummary(admissionId: number, actor: Session): 
   const final = saved?.status === "Final";
   return {
     admissionId: a.id,
+    patientId: patient?.id ?? null,
     facts: final && saved.facts ? (saved.facts as unknown as SummaryFacts) : factsOf(a, patient),
     suggested: await suggestions(a, patient, actor),
     content: saved ? (saved.content as unknown as SummaryContent) : null,

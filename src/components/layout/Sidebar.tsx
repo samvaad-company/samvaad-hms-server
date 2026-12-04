@@ -148,7 +148,8 @@ const groups: NavGroup[] = [
       { href: "/discharge-summaries", label: "Discharge summaries", icon: ClipboardCheck, resource: "ipd" },
       { href: "/ipd",           label: "IPD",           icon: BedDouble,  resource: "ipd", key: "I" },
       { href: "/nurse-station", label: "Nurse Station", icon: HeartPulse, resource: "nursing", key: "6" },
-      { href: "/case-files",    label: "Case files",    icon: FolderOpen, resource: "casefile" },
+      { href: "/nurse-tasks",   label: "Nurse tasks",   icon: ClipboardCheck, resource: "nursing" },
+      { href: "/case-files",    label: "IPD case file",    icon: FolderOpen, resource: "casefile" },
       { href: "/checklists",    label: "Checklists",    icon: ListChecks, resource: "nursing", key: "5" },
       { href: "/ot",            label: "OT",            icon: Scissors,   resource: "ot", key: "U" },
       { href: "/beds",          label: "Beds & Wards",  icon: LayoutGrid, resource: "beds", key: "B" },
@@ -204,7 +205,7 @@ const groups: NavGroup[] = [
       { href: "/analytics",     label: "Analytics",     icon: BarChart3,    resource: "reports", key: "S" },
       { href: "/ai-monitor",    label: "KAYA AI monitor",    icon: Cpu,          resource: "reports" },
       { href: "/reports",       label: "Reports",       icon: FileBarChart, resource: "reports" },
-      { href: "/audit",         label: "Audit",         icon: ScrollText,   resource: "admin" },
+      { href: "/audit",         label: "Register",         icon: ScrollText,   resource: "admin" },
     ],
   },
   {

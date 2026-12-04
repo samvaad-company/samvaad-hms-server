@@ -61,7 +61,12 @@ export async function listFollowUps(options: QueryOptions, actor: Session) {
   rows.sort((a, b) => a.due_on.localeCompare(b.due_on) || a.id - b.id);
   const size = options.pageSize ?? 50;
   const page = options.unpaged ? rows : rows.slice(((options.page ?? 1) - 1) * size, (options.page ?? 1) * size);
-  return { rows: page.map(toFollowUpDTO), total: rows.length };
+  const ids = [...new Set(page.map((r) => r.patient_id).filter((x): x is number => x != null))];
+  const patients = ids.length
+    ? (await patientsRepo.listRows(scopeToHospital({ unpaged: true, filters: [{ column: "id", op: "in", value: ids }] }, actor))).rows
+    : [];
+  const phones = new Map(patients.map((p) => [p.id, p.phone ?? ""]));
+  return { rows: page.map((r) => ({ ...toFollowUpDTO(r), phone: phones.get(r.patient_id ?? -1) ?? "" })), total: rows.length };
 }
 
 export async function getFollowUp(id: number, actor: Session) {
@@ -72,12 +77,13 @@ export async function getFollowUpSummary(actor: Session): Promise<FollowUpSummar
   const { rows } = await followupsRepo.listRows({ ...scopeToHospital({}, actor), unpaged: true });
   const today = isoDate();
   const in14 = addDays(today, 14);
-  const out: FollowUpSummaryDTO = { overdue: 0, dueToday: 0, next14: 0, pending: 0, done: 0, missed: 0 };
+  const out: FollowUpSummaryDTO = { overdue: 0, dueToday: 0, next14: 0, within2: 0, within4: 0, within6: 0, pending: 0, done: 0, missed: 0 };
   for (const r of rows) {
     if (r.status === "Done") out.done++;
     else if (r.status === "Missed") out.missed++;
     else {
       out.pending++;
+      if (r.due_on >= today) for (const n of [2, 4, 6] as const) if (r.due_on <= addDays(today, n)) out[`within${n}`]++;
       if (r.due_on < today) out.overdue++;
       else if (r.due_on === today) out.dueToday++;
       else if (r.due_on <= in14) out.next14++;

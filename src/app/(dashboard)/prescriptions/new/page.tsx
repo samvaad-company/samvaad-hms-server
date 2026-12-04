@@ -23,6 +23,7 @@ import { TimingPicker } from "@/components/prescriptions/TimingPicker";
 import { PatientHistoryTags } from "@/components/prescriptions/PatientHistoryTags";
 import { UsualMedicines } from "@/components/prescriptions/UsualMedicines";
 import { PatternInput } from "@/components/prescriptions/PatternInput";
+import { PrescriptionScribe } from "@/components/prescriptions/PrescriptionScribe";
 import { TodayPatientPicker } from "@/components/prescriptions/TodayPatientPicker";
 import { LANGS, type Lang } from "@/lib/prescriptions/remarks";
 import type { Consultation } from "@/types/consultation";
@@ -49,7 +50,7 @@ const mkRow = (override: Partial<RxRow> = {}): RxRow => ({
 export default function NewPrescriptionPage() {
   const router = useRouter();
   useBreadcrumb("/prescriptions", "Prescriptions", "New Prescription");
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const isDoctorUser = user?.doctorId != null;
   const { run, loading, error } = useMutation();
   const { items: patients } = useList<PatientDTO>("/patients", { all: true });
@@ -362,6 +363,15 @@ export default function NewPrescriptionPage() {
           {fillMsg && <p className="mt-3 rounded-[8px] bg-[color:var(--brand-soft)] px-3 py-2 text-[12px] text-[color:var(--ink)]">{fillMsg}</p>}
           {patientId && <div className="mt-4"><PatientHistoryTags patient={patients.find(p => String(p.id) === patientId)} diagnosesToday={[...diagnoses, ...secondary]} medicinesToday={rows.filter(r => r.medicine.trim()).map(r => [r.medicine, r.dosage, toPattern(r.frequency), r.timing, r.duration].filter(Boolean).join(" "))} onDiseases={setKnownDiseases} /></div>}
         </div>
+
+        {can("scribe", "write") && (
+          <PrescriptionScribe onInsert={(target, said) => {
+            const add = (cur: string) => [cur.trim(), said].filter(Boolean).join("\n");
+            if (target === "diagnosis") setDiagnosisText(add);
+            else if (target === "complaint") setConsult((c) => ({ ...c, chiefComplaint: add(c.chiefComplaint).slice(0, 500) }));
+            else setConsult((c) => ({ ...c, advice: { ...c.advice, other: add(c.advice.other) } }));
+          }} />
+        )}
 
         <ConsultationForm
           doctorId={doctorId}
