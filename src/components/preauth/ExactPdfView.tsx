@@ -4,17 +4,19 @@
 import { useEffect, useRef, useState } from "react";
 import { buildExactPdf } from "@/lib/preauth/exact";
 import type { PreauthDTO, PreauthValues } from "@/types/preauth";
+import type { FormSigningDTO } from "@/types/signing";
 
-export function ExactPdfView({ form, values }: { form: PreauthDTO; values: PreauthValues }) {
+export function ExactPdfView({ form, values, signing }: { form: PreauthDTO; values: PreauthValues; signing: FormSigningDTO | null }) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
   const last = useRef<string | null>(null);
 
   useEffect(() => {
+    if (!signing) return;
     let dead = false;
     const t = setTimeout(async () => {
       try {
-        const blob = await buildExactPdf(form, values);
+        const blob = await buildExactPdf(form, values, signing);
         if (dead) return;
         const u = URL.createObjectURL(blob);
         if (last.current) URL.revokeObjectURL(last.current);
@@ -22,7 +24,7 @@ export function ExactPdfView({ form, values }: { form: PreauthDTO; values: Preau
       } catch (e) { if (!dead) setError(e instanceof Error ? e.message : "Couldn't prepare the form."); }
     }, 350);
     return () => { dead = true; clearTimeout(t); };
-  }, [form, values]);
+  }, [form, values, signing]);
   useEffect(() => () => { if (last.current) URL.revokeObjectURL(last.current); }, []);
 
   if (error) return <p className="rounded-[8px] bg-[#ffe9e9] px-3 py-2 text-[13px] text-[#c8001a]">{error}</p>;

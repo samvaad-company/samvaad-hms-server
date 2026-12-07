@@ -48,7 +48,8 @@ export type Resource =
   | "hr"
   | "payroll"
   | "awareness"
-  | "casefile";
+  | "casefile"
+  | "signing";
 
 export type Access = "none" | "read" | "add" | "edit" | "write";
 /** `write` is any change at all (used where the check doesn't know which kind); the others are what a request actually does. */
@@ -96,6 +97,7 @@ export const RESOURCES: Resource[] = [
   "payroll",
   "awareness",
   "casefile",
+  "signing",
 ];
 
 const ALL_WRITE: Record<Resource, Access> = RESOURCES.reduce(
@@ -140,6 +142,8 @@ export const ROLE_PERMISSIONS: Record<string, Record<Resource, Access>> = {
   "Super Admin": ALL_WRITE,
   "IT Admin": withOverrides(NONE, { admin: "write", staff: "read" }),
   Doctor: withOverrides(ALL_READ, {
+    // A doctor keeps and uses their own signature; putting other people's on forms is the admin's and the insurance desk's.
+    signing: "none",
     casefile: "write",
     awareness: "write",
     payroll: "none",
@@ -232,6 +236,7 @@ export const ROLE_PERMISSIONS: Record<string, Record<Resource, Access>> = {
    */
   "Insurance Exec": withOverrides(NONE, {
     tpa: "write",
+    signing: "write",
     patients: "read",
     doctors: "read",
     ipd: "read",

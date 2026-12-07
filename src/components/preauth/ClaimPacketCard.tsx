@@ -13,6 +13,7 @@ import { useItem } from "@/lib/api/hooks";
 import { Modal } from "@/components/shared/Modal";
 import { useHospital } from "@/components/shared/DocumentLetterhead";
 import { buildExactPdf, hasExactForm } from "@/lib/preauth/exact";
+import type { FormSigningDTO } from "@/types/signing";
 import { downloadPdf, elementToPdf, fileToPdf, mergePacket, prescriptionToPdf, type PacketSection } from "@/lib/preauth/packet";
 import type { PacketContentDTO, PacketDocKind, PacketDocumentOption, PacketOptionsDTO, PreauthDTO, PreauthValues } from "@/types/preauth";
 import { formatDate, toIsoDate, todayIso } from "@/lib/dates";
@@ -45,7 +46,7 @@ function RangeBar({ patient, from, to, onFrom, onTo, onFetch, label }: { patient
   );
 }
 
-function PacketDialog({ form, values, getElement, onClose }: { form: PreauthDTO; values: PreauthValues; getElement: () => HTMLElement | null; onClose: () => void }) {
+function PacketDialog({ form, signing, values, getElement, onClose }: { form: PreauthDTO; signing: FormSigningDTO | null; values: PreauthValues; getElement: () => HTMLElement | null; onClose: () => void }) {
   const hospital = useHospital();
   const { item: options, reload } = useItem<PacketOptionsDTO>(`/preauth/${form.id}/packet`);
   const [step, setStep] = useState(0);
@@ -115,11 +116,12 @@ function PacketDialog({ form, values, getElement, onClose }: { form: PreauthDTO;
   async function build() {
     if (!options) return;
     setError(""); setDone(null);
+    if (withForm && hasExactForm(form.formKey) && !signing) { setError("Still loading this form's signatures. Try again in a moment."); return; }
     try {
       setBusy("Preparing the form…");
       let formPdf: PDFDocument | null = null;
       if (withForm) {
-        if (hasExactForm(form.formKey)) formPdf = await PDFDocument.load(new Uint8Array(await (await buildExactPdf(form, values)).arrayBuffer()));
+        if (hasExactForm(form.formKey)) formPdf = await PDFDocument.load(new Uint8Array(await (await buildExactPdf(form, values, signing)).arrayBuffer()));
         else {
           const el = getElement();
           if (!el) throw new Error("Open the form once, then try again.");
@@ -261,7 +263,7 @@ function PacketDialog({ form, values, getElement, onClose }: { form: PreauthDTO;
   );
 }
 
-export function ClaimPacketCard({ form, values, getElement }: { form: PreauthDTO; values: PreauthValues; getElement: () => HTMLElement | null }) {
+export function ClaimPacketCard({ form, signing, values, getElement }: { form: PreauthDTO; signing: FormSigningDTO | null; values: PreauthValues; getElement: () => HTMLElement | null }) {
   const [open, setOpen] = useState(false);
   if (form.status !== "Ready") return null;
   return (
@@ -272,7 +274,7 @@ export function ClaimPacketCard({ form, values, getElement }: { form: PreauthDTO
         <p className="text-[12px] text-[color:var(--ink-soft)]">The form is signed and stamped. Combine it with the prescriptions, the patient&apos;s reports, Aadhaar, PAN, policy and any other file into a single PDF.</p>
       </div>
       <button type="button" onClick={() => setOpen(true)} className={`${btn} bg-[color:var(--brand)] text-white hover:bg-[color:var(--brand-hover)]`}><FileStack size={14} /> Combine into one PDF</button>
-      {open && <PacketDialog form={form} values={values} getElement={getElement} onClose={() => setOpen(false)} />}
+      {open && <PacketDialog form={form} signing={signing} values={values} getElement={getElement} onClose={() => setOpen(false)} />}
     </section>
   );
 }

@@ -15,7 +15,10 @@ import { printElement, downloadElement } from "@/lib/print";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { PreauthDocument } from "@/components/preauth/PreauthDocument";
 import { ExactPdfView } from "@/components/preauth/ExactPdfView";
-import { buildExactPdf, downloadBlob, hasExactForm, printBlob } from "@/lib/preauth/exact";
+import { buildExactPdf, downloadBlob, fixedPlaces, hasExactForm, printBlob } from "@/lib/preauth/exact";
+import { SigningCard } from "@/components/signing/SigningCard";
+import type { FormPictures } from "@/components/signing/SignStudio";
+import type { AutoKind, FormSigningDTO } from "@/types/signing";
 import { PREAUTH_FORMS } from "@/lib/preauth/forms";
 import type { PreauthDTO, SignatureAssetsDTO } from "@/types/preauth";
 import { PatientName } from "@/components/loyalty/PatientName";
@@ -42,6 +45,8 @@ export default function PreauthFormPage() {
   const canFill = !!form && (form.status === "Draft" || form.status === "Awaiting doctor") && (can("tpa", "write") || isItsDoctor);
   const { item: assets, reload: reloadAssets } = useItem<SignatureAssetsDTO>(isItsDoctor || isAdmin ? "/signature-assets" : null);
 
+  const { item: signing, error: signingError, reload: reloadSigning } = useItem<FormSigningDTO>(form && hasExactForm(form.formKey) ? `/form-signing/preauth/${form.id}` : null);
+
   if (loadError) return <p className={`${tw.gutterX} py-16 text-center text-[14px] text-[color:var(--ink-soft)]`}>{loadError.message}</p>;
   if (loading || !form || !def) return <p className={`${tw.gutterX} py-16 text-center text-[14px] text-[color:var(--ink-soft)]`}>Loading…</p>;
 
@@ -57,7 +62,18 @@ export default function PreauthFormPage() {
   const exact = hasExactForm(form.formKey);
   const withPdf = async (use: (b: Blob) => void) => {
     setPdfError("");
-    try { use(await buildExactPdf(form, values)); } catch (e) { setPdfError(e instanceof Error ? e.message : "Couldn't prepare the PDF."); }
+    if (!signing) { setPdfError(signingError?.message ?? "Still loading this form's signatures. Try again in a moment."); return; }
+    try { use(await buildExactPdf(form, values, signing)); } catch (e) { setPdfError(e instanceof Error ? e.message : "Couldn't prepare the PDF."); }
+  };
+
+  const formPictures: FormPictures = {
+    onForm: {
+      ...(form.doctorSignatureImg ? { doctorSignature: { image: form.doctorSignatureImg, name: form.doctorSignedBy ?? form.doctorName } } : {}),
+      ...(form.doctorStampImg ? { doctorStamp: { image: form.doctorStampImg, name: form.doctorSignedBy ?? form.doctorName } } : {}),
+      ...(form.hospitalStampImg ? { hospitalStamp: { image: form.hospitalStampImg, name: "Hospital stamp" } } : {}),
+      ...(form.patientSignatureImg ? { patientSignature: { image: form.patientSignatureImg, name: form.patientName } } : {}),
+    },
+    fixed: () => fixedPlaces(form.formKey),
   };
 
   const needsSignature = isItsDoctor && form.status === "Awaiting doctor" && !assets?.doctorSignature;
@@ -107,8 +123,13 @@ export default function PreauthFormPage() {
       {form.status === "Ready" && <p className="rounded-[8px] bg-[#dffff3] px-3 py-2 text-[13px] text-[#0b7a47]">Signed by {form.doctorSignedBy}{form.doctorSignedAuto ? " (automatically)" : ""} and stamped by {form.stampedBy}. Ready to send to the insurer.</p>}
 
       {pdfError && <p className="rounded-[8px] bg-[#ffe9e9] px-3 py-2 text-[13px] text-[#ff0004]">{pdfError}</p>}
-      <ClaimPacketCard form={form} values={values} getElement={() => docRef.current} />
+      <ClaimPacketCard form={form} signing={signing} values={values} getElement={() => docRef.current} />
       <PatientSignatureCard form={form} canEdit={!!form && (can("tpa", "write") || isItsDoctor)} onChanged={reload} />
+      {signingError && <p className="rounded-[8px] bg-[#ffe9e9] px-3 py-2 text-[13px] text-[#c8001a]">Couldn&apos;t load this form&apos;s signatures: {signingError.message}</p>}
+      {exact && signing && (
+        <SigningCard signing={signing} title={`${form.patientName} · ${form.formName}`} formPictures={formPictures} onSaved={reloadSigning}
+          buildPdf={(takenOver: AutoKind[]) => buildExactPdf(form, values, { marks: [], images: [], takenOver })} />
+      )}
       {exact && (
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex max-w-full flex-wrap rounded-[22px] border border-[color:var(--line)] p-[3px] text-[13px]" role="tablist">
@@ -119,7 +140,7 @@ export default function PreauthFormPage() {
           <span className="text-[12px] text-[color:var(--ink-soft)]">The PDF is the insurer&apos;s own form with your details in its boxes. Print and Download use it.</span>
         </div>
       )}
-      {exact && view === "pdf" && <ExactPdfView form={form} values={values} />}
+      {exact && view === "pdf" && <ExactPdfView form={form} values={values} signing={signing} />}
       <div ref={docRef} hidden={exact && view === "pdf"} className={`${tw.surface.card} ${tw.radius.card} mx-auto w-full max-w-[900px] overflow-hidden`}>
         <PreauthDocument def={def} values={values} editable={canFill} onChange={(k, v) => { setValues((p) => ({ ...p, [k]: v })); setDirty(true); }}
           declarationEditable={isItsDoctor && form.status === "Awaiting doctor"}

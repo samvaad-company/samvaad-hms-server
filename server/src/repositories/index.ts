@@ -13,6 +13,7 @@ import type {
   AwarenessReadRow,
   CaseFileEntryRow,
   SignatureAssetRow,
+  FormSigningRow,
   NotificationRow,
   TeamConversationRow,
   PrescriptionInkRow,
@@ -452,6 +453,7 @@ export const preauthFormsRepo = createRepository<PreauthFormRow, PreauthFormRow>
 export const awarenessEventsRepo = createRepository<AwarenessEventRow, AwarenessEventRow>(TABLES.awarenessEvents, (row) => row);
 export const caseFileEntriesRepo = createRepository<CaseFileEntryRow, CaseFileEntryRow>(TABLES.caseFileEntries, (row) => row);
 export const awarenessReadsRepo = createRepository<AwarenessReadRow, AwarenessReadRow>(TABLES.awarenessReads, (row) => row);
+export const formSigningsRepo = createRepository<FormSigningRow, FormSigningRow>(TABLES.formSignings, (row) => row);
 export const signatureAssetsRepo = createRepository<SignatureAssetRow, SignatureAssetRow>(TABLES.signatureAssets, (row) => row);
 export const notificationsRepo = createRepository<NotificationRow, NotificationRow>(TABLES.notifications, (row) => row);
 export const aiFeatureUsageRepo = createRepository<AiFeatureUsageRow, AiFeatureUsageRow>(TABLES.aiFeatureUsage, (row) => row);

@@ -2,25 +2,47 @@
 import type { PreauthDTO, PreauthValues } from "../../types/preauth";
 import { EXACT_FORMS } from "./forms";
 import { fillPreauthPdf, type PdfTemplate } from "./pdf-fill";
+import { PDFDocument } from "pdf-lib";
+import { applyMarks, spotToPlace } from "../signing/apply";
+import { AUTO_KINDS, type AutoKind, type FormSigningDTO, type MarkPlace } from "../../types/signing";
 
 const cache = new Map<string, Promise<unknown>>();
 const once = <T>(key: string, load: () => Promise<T>) => { if (!cache.has(key)) cache.set(key, load().catch((e) => { cache.delete(key); throw e; })); return cache.get(key) as Promise<T>; };
 
 export const hasExactForm = (formKey: string | undefined): boolean => !!formKey && formKey in EXACT_FORMS;
 
-export async function buildExactPdf(form: Pick<PreauthDTO, "formKey" | "formName" | "patientName" | "doctorSignatureImg" | "doctorStampImg" | "hospitalStampImg" | "doctorSignedAt"> & { patientSignatureImg?: string | null }, values: PreauthValues): Promise<Blob> {
-  const ex = EXACT_FORMS[form.formKey];
+export async function buildExactPdf(form: Pick<PreauthDTO, "formKey" | "formName" | "patientName" | "doctorSignatureImg" | "doctorStampImg" | "hospitalStampImg" | "doctorSignedAt"> & { patientSignatureImg?: string | null }, values: PreauthValues, signing?: Pick<FormSigningDTO, "marks" | "images" | "takenOver"> | null): Promise<Blob> {
+  const [pdf, tpl] = await loadExact(form.formKey);
+  // A picture that has been moved by hand is no longer printed at the insurer's fixed place.
+  const auto = (kind: AutoKind, img: string | null | undefined) => (signing?.takenOver.includes(kind) ? null : img);
+  const bytes = await fillPreauthPdf(pdf, tpl, values, {
+    doctorSignatureImg: auto("doctorSignature", form.doctorSignatureImg), doctorStampImg: auto("doctorStamp", form.doctorStampImg), hospitalStampImg: auto("hospitalStamp", form.hospitalStampImg), patientSignatureImg: auto("patientSignature", form.patientSignatureImg),
+    defaultDate: form.doctorSignedAt?.slice(0, 10) ?? null, patientName: form.patientName, formName: form.formName,
+  });
+  const signed = signing ? await applyMarks(bytes, signing.marks, signing.images) : bytes;
+  return new Blob([signed as BlobPart], { type: "application/pdf" });
+}
+
+function loadExact(formKey: string): Promise<[Uint8Array, PdfTemplate]> {
+  const ex = EXACT_FORMS[formKey];
   if (!ex) throw new Error("This insurer's form isn't available as a PDF yet.");
-  const [pdf, tpl] = await Promise.all([
+  return Promise.all([
     // "no-cache" makes the browser check for a newer copy each time the page opens, so a corrected form layout is used straight away.
     once(ex.pdf, async () => new Uint8Array(await (await fetch(ex.pdf, { cache: "no-cache" })).arrayBuffer())),
     once(ex.template, async () => (await (await fetch(ex.template, { cache: "no-cache" })).json()) as PdfTemplate),
   ]);
-  const bytes = await fillPreauthPdf(pdf, tpl, values, {
-    doctorSignatureImg: form.doctorSignatureImg, doctorStampImg: form.doctorStampImg, hospitalStampImg: form.hospitalStampImg, patientSignatureImg: form.patientSignatureImg,
-    defaultDate: form.doctorSignedAt?.slice(0, 10) ?? null, patientName: form.patientName, formName: form.formName,
-  });
-  return new Blob([bytes as BlobPart], { type: "application/pdf" });
+}
+
+/** Where the insurer's form prints each picture by itself, as placements that can then be moved. */
+export async function fixedPlaces(formKey: string): Promise<Partial<Record<AutoKind, MarkPlace[]>>> {
+  const [pdf, tpl] = await loadExact(formKey);
+  const pages = (await PDFDocument.load(pdf)).getPages().map((p) => p.getSize());
+  const out: Partial<Record<AutoKind, MarkPlace[]>> = {};
+  for (const kind of AUTO_KINDS) {
+    const spots = tpl.images[kind];
+    if (spots) out[kind] = (Array.isArray(spots) ? spots : [spots]).filter((s) => pages[s.p]).map((s) => spotToPlace(pages[s.p], s));
+  }
+  return out;
 }
 
 export function downloadBlob(blob: Blob, name: string): void {

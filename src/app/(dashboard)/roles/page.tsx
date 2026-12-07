@@ -19,14 +19,14 @@ const LABELS: Record<string, string> = {
   records: "Records", consents: "Consents & signatures", lab: "Lab", radiology: "Radiology", bloodbank: "Blood bank", pharmacy: "Pharmacy",
   inventory: "Inventory", ambulance: "Ambulance", cssd: "CSSD", mrd: "MRD & file tracking", documents: "Documents", billing: "Billing",
   tpa: "TPA, insurance & pre-auth", finance: "Finance", reports: "Reports", staff: "Staff directory", hr: "HR", payroll: "Payroll",
-  attendance: "Attendance", admin: "Admin panel & setup", tasks: "Task board", chat: "KAYA AI", enquiries: "Enquiries", awareness: "Awareness programmes", casefile: "IPD case files",
+  attendance: "Attendance", admin: "Admin panel & setup", tasks: "Task board", chat: "KAYA AI", enquiries: "Enquiries", awareness: "Awareness programmes", casefile: "IPD case files", signing: "Signatures & stamps on forms",
 };
 const GROUPS: { title: string; items: string[] }[] = [
   { title: "Patients & care", items: ["casefile", "patients", "appointments", "doctors", "opd", "prescriptions", "ipd", "nursing", "ot", "beds", "followups", "teleconsult", "scribe", "records", "consents"] },
   { title: "Diagnostics & services", items: ["lab", "radiology", "bloodbank", "pharmacy", "inventory", "ambulance", "cssd", "mrd", "documents"] },
   { title: "Billing & finance", items: ["billing", "tpa", "finance", "reports"] },
   { title: "People", items: ["staff", "hr", "payroll", "attendance"] },
-  { title: "Admin & other", items: ["admin", "tasks", "chat", "enquiries", "awareness"] },
+  { title: "Admin & other", items: ["admin", "tasks", "chat", "enquiries", "awareness", "signing"] },
 ];
 
 const SHADE: Record<AccessLevel, string> = {

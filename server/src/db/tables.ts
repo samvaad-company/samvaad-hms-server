@@ -8,6 +8,8 @@
  */
 import { type Row } from "@/db/adapter";
 
+import type { AutoKind, SigningFormType, SigningImage, SigningMark } from "@shared/types/signing";
+
 export const TABLES = {
   users: "users",
   departments: "departments",
@@ -134,6 +136,7 @@ export const TABLES = {
   awarenessReads: "awareness_reads",
   caseFileEntries: "case_file_entries",
   signatureAssets: "signature_assets",
+  formSignings: "form_signings",
   notifications: "notifications",
   aiTokenUsage: "ai_token_usage",
   aiFeatureUsage: "ai_feature_usage",
@@ -1681,11 +1684,32 @@ export interface CaseFileEntryRow extends Row {
   updated_at: string;
 }
 
+/** The signatures and stamps placed by hand on one patient's claim or pre-auth form (see form-signing-service.ts). */
+export interface FormSigningRow extends Row {
+  id: number;
+  hospital_id: number;
+  /** claim | preauth */
+  form_type: SigningFormType;
+  /** The admission for a claim form, the pre-auth form's id otherwise. */
+  form_ref: number;
+  /** Which insurer's layout the places belong to. */
+  form_key: string;
+  patient_id: number | null;
+  images: SigningImage[];
+  marks: SigningMark[];
+  taken_over: AutoKind[];
+  /** Goes up on every save so two people can't silently overwrite each other. */
+  version: number;
+  updated_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
 /** An image a person or the hospital keeps for signing forms: a doctor's signature, a doctor's stamp, or the hospital's stamp (owner_id 0). */
 export interface SignatureAssetRow extends Row {
   id: number;
   hospital_id: number;
-  /** doctor_signature | doctor_stamp | hospital_stamp */
+  /** doctor_signature | doctor_stamp (a doctor's own) | desk_doctor_signature | desk_doctor_stamp (saved for a doctor, owner_id = doctor's id) | hospital_stamp */
   kind: string;
   /** The user's id for a doctor's images; 0 for the hospital's stamp. */
   owner_id: number;

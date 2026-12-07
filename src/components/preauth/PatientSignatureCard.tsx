@@ -33,7 +33,7 @@ function trimmed(canvas: HTMLCanvasElement): string | null {
   return out.toDataURL("image/png");
 }
 
-function DrawModal({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (dataUrl: string) => Promise<void> }) {
+export function DrawModal({ open, onClose, onSave, title = "Patient's signature", subtitle = "Ask the patient or their representative to sign in the box below, with a finger, a stylus or the mouse." }: { open: boolean; onClose: () => void; onSave: (dataUrl: string) => Promise<void>; title?: string; subtitle?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
@@ -83,7 +83,7 @@ function DrawModal({ open, onClose, onSave }: { open: boolean; onClose: () => vo
   }
 
   return (
-    <Modal open={open} onClose={onClose} width={720} title="Patient's signature" subtitle="Ask the patient or their representative to sign in the box below, with a finger, a stylus or the mouse."
+    <Modal open={open} onClose={onClose} width={720} title={title} subtitle={subtitle}
       footer={<>
         <button onClick={onClose} className="rounded-full border border-[color:var(--line)] px-5 py-[8px] text-[13px] text-[color:var(--ink-soft)] hover:bg-[color:var(--subtle)] cursor-pointer">Cancel</button>
         <button onClick={clear} className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line)] px-5 py-[8px] text-[13px] text-[color:var(--ink)] hover:bg-[color:var(--subtle)] cursor-pointer"><Eraser size={13} /> Clear</button>

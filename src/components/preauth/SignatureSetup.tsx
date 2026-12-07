@@ -102,7 +102,7 @@ export function SignatureSetup() {
   return (
     <div id="signature-setup" className={`${tw.surface.card} ${tw.radius.card} scroll-mt-4 p-5`}>
       <p className="text-[15px] font-medium text-[color:var(--ink)]">My signature and stamp</p>
-      <p className="mb-3 text-[12px] text-[color:var(--ink-soft)]">Kept once, then put on each pre-auth form when you sign it. Only you can see them.</p>
+      <p className="mb-3 text-[12px] text-[color:var(--ink-soft)]">Kept once, then put on each pre-auth form when you sign it. The staff allowed to sign and stamp forms (by default the admin and the insurance desk) can also put them on a patient&apos;s form; each use is recorded and you are notified.</p>
       <div className="flex flex-wrap gap-4">
         {user.role === "Doctor" && <>
           <Slot title="Signature" hint="Draw it or upload a clear photo on white paper." kind="doctor_signature" image={a.doctorSignature} onChanged={reload} canDraw />
