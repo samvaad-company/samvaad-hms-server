@@ -320,14 +320,14 @@ function NewPatientForm() {
   return (
     <form ref={formRef} onSubmit={e => { e.preventDefault(); void register(); }} className="min-h-full bg-[color:var(--canvas)]">
       {/* ── Header ── */}
-      <div className="sticky top-0 z-30 bg-[color:var(--surface)] border-b border-[color:var(--line)] px-6 py-3 flex items-center gap-4">
+      <div className="sticky top-0 z-30 bg-[color:var(--surface)] border-b border-[color:var(--line)] pl-[64px] pr-6 lg:pl-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="button" onClick={() => router.push(leaveTo())} aria-label="Back"
           className="p-2 -ml-2 rounded-[8px] text-[color:var(--ink-soft)] hover:bg-[color:var(--subtle)] hover:text-[color:var(--ink)] cursor-pointer">
           <ArrowLeft size={18} strokeWidth={1.5} />
         </button>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[140px]">
           <div className="flex items-center gap-2 text-[15px] font-medium text-[color:var(--ink)]"><UserPlus size={16} strokeWidth={1.5} className="text-[color:var(--ink-soft)]" /> New patient</div>
-          <p className="text-[12px] font-light text-[color:var(--ink-soft)] truncate">
+          <p className="text-[12px] font-light text-[color:var(--ink-soft)] truncate max-sm:hidden">
             Press <Kbd>↵</Kbd> to move between fields — only name, gender and mobile are required.
           </p>
         </div>
@@ -339,12 +339,12 @@ function NewPatientForm() {
           ))}
         </div>
         <button type="button" onClick={() => router.push(leaveTo())}
-          className="inline-flex items-center gap-2 text-[13px] text-[color:var(--ink)] border border-[color:var(--line)] px-4 py-[8px] rounded-[10px] hover:bg-[color:var(--subtle)] cursor-pointer">
-          Cancel <Kbd>Esc</Kbd>
+          className="inline-flex items-center gap-2 text-[13px] text-[color:var(--ink)] border border-[color:var(--line)] px-4 py-[8px] rounded-[10px] hover:bg-[color:var(--subtle)] cursor-pointer max-sm:ml-auto">
+          Cancel <span className="max-sm:hidden"><Kbd>Esc</Kbd></span>
         </button>
         <button type="submit" disabled={loading}
           className="inline-flex items-center gap-2 text-[13px] font-medium text-white bg-[color:var(--brand)] px-4 py-[8px] rounded-[10px] hover:bg-[color:var(--brand-hover)] disabled:opacity-60 cursor-pointer">
-          {loading ? <Loader2 size={14} className="animate-spin" /> : null} Register patient <span className="px-1 rounded bg-white/20 text-[11px]">⇧↵</span>
+          {loading ? <Loader2 size={14} className="animate-spin" /> : null} Register patient <span className="px-1 rounded bg-white/20 text-[11px] max-sm:hidden">⇧↵</span>
         </button>
       </div>
 

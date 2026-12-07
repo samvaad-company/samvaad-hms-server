@@ -104,7 +104,8 @@ export function LetterheadDesigner({ saved, canEdit, hospitalName, onChanged }: 
         </div>
         <div className="shrink-0">
           <p className="mb-1 text-[12px] text-[color:var(--ink-soft)]">Preview</p>
-          <div className="relative overflow-hidden rounded-[6px] border border-[color:var(--line)] bg-white shadow" style={{ width: W * SCALE, height: H * SCALE }}>
+          {/* Shrunk on phones, where half size is still wider than the screen. */}
+          <div className="relative overflow-hidden rounded-[6px] border border-[color:var(--line)] bg-white shadow max-sm:[zoom:0.73]" style={{ width: W * SCALE, height: H * SCALE }}>
             <div className="relative flex flex-col" style={{ width: W, height: H, transform: `scale(${SCALE})`, transformOrigin: "top left", fontFamily: "Arial, Helvetica, sans-serif" }}>
               <LetterheadWatermark design={current} />
               <LetterheadHeader design={current} doctorName="Dr. Shishir Patel" />

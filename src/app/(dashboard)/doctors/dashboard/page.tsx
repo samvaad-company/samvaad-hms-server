@@ -91,7 +91,7 @@ export default function DoctorDashboardPage() {
 
       {/* Stat cards */}
       <div className={`${tw.gutterX} mb-5`}>
-        <div className="flex gap-4">
+        <div className="grid grid-cols-2 gap-4 sm:flex">
           {TODAY_STATS.map((s, i) => (
             <div key={i} className={`${tw.surface.card} ${tw.radius.card} flex-1 p-5 flex flex-col gap-3`}>
               <div className={`w-9 h-9 rounded-[8px] ${s.bg} flex items-center justify-center`}>

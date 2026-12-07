@@ -88,11 +88,12 @@ export function Pill({ children, tone }: { children: ReactNode; tone: string }) 
 /** The five mandatory tests as one line of words: green = negative, red = reactive, grey = not yet tested. */
 export function SerologyFlags({ s }: { s: SerologyDTO }) {
   return (
-    <span className="font-mono text-[12px] whitespace-nowrap">
-      {SEROLOGY_TESTS.map((t, i) => {
+    // On phones the tests wrap inside their half of the card instead of running into the status beside them.
+    <span className="inline-flex flex-wrap gap-x-[1ch] font-mono text-[12px] lg:flex-nowrap">
+      {SEROLOGY_TESTS.map((t) => {
         const v = s[t.key];
         const cls = v === "Reactive" ? "text-[#c8001a] font-bold" : v === "Negative" ? "text-[#0b7a47]" : "text-[color:var(--ink-soft)]";
-        return <span key={t.key} className={cls} title={`${t.label}: ${v || "not tested"}`}>{t.label}{i < SEROLOGY_TESTS.length - 1 ? " " : ""}</span>;
+        return <span key={t.key} className={cls} title={`${t.label}: ${v || "not tested"}`}>{t.label}</span>;
       })}
     </span>
   );

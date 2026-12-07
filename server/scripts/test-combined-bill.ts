@@ -122,6 +122,19 @@ test("a patient and valid dates are required", async () => {
   assert.equal((await get(`patientId=${p.id}&from=2026-05-01&to=2026-04-01`)).status, 422);
 });
 
+test("a new bill keeps the date chosen on screen, and refuses a future or impossible one", async () => {
+  const p = await mkPatient("CB Backdated");
+  const make = (billDate?: string) => as(ADMIN, "POST", "/api/billing", { patientId: p.id, patientName: p.name, type: "OPD", billDate, items: [{ description: "Visit", quantity: 1, unitPrice: 100, gstRate: 0 }] });
+  const chosen = await make("2026-01-15");
+  assert.equal(chosen.status, 201, JSON.stringify(chosen.error));
+  assert.equal((await billsRepo.getRow(chosen.data.id))!.bill_date, "2026-01-15");
+  const today = await make();
+  assert.match((await billsRepo.getRow(today.data.id))!.bill_date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal((await make("2999-01-01")).status, 422);
+  assert.equal((await make("2026-02-30")).status, 422);
+  assert.equal((await make("15/01/2026")).status, 422);
+});
+
 test("only people who can see Finance, and only for their own hospital's patients", async () => {
   const p = await mkPatient("CB Private");
   assert.equal((await get(`patientId=${p.id}`, PHARMACIST)).status, 403);

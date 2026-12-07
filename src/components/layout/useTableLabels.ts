@@ -11,8 +11,9 @@ import { useEffect } from "react";
 export function useTableLabels(active: boolean) {
   useEffect(() => {
     if (!active) return;
-    const root = document.getElementById("app-scroll");
-    if (!root) return;
+    // The page panel is looked up each time, and the whole body is watched: the panel can be replaced after this first runs
+    // (a reload straight onto a screen), and watching the old one left lists untagged, their headings piled over the first row.
+    let root: HTMLElement;
     let frame = 0;
 
     const labelGrids = () => {
@@ -56,9 +57,16 @@ export function useTableLabels(active: boolean) {
       if (!(el instanceof HTMLElement) || el.children.length < 3) return false;
       return Array.from(el.children).every((c) => c instanceof HTMLElement && c.style.left !== "" && getComputedStyle(c).position === "absolute");
     };
+    /** The first row under a header: the next element, or the first one inside it when the rows sit in their own scrolling box. */
+    const firstRow = (head: Element) => {
+      const next = head.nextElementSibling;
+      return isAbsRow(next) ? next : next?.firstElementChild ?? null;
+    };
     const labelAbsolute = () => {
       root.querySelectorAll<HTMLElement>('[style*="min-width"]').forEach((head) => {
-        if (head.hasAttribute("data-ag-head") || head.hasAttribute("data-ag-row") || !isAbsRow(head) || !isAbsRow(head.nextElementSibling)) return;
+        // Only the grey header bar counts: otherwise, with the rows in a box of their own, the first row was taken for the headings.
+        if (head.hasAttribute("data-ag-head") || head.hasAttribute("data-ag-row") || !head.className.includes("subtle-3")) return;
+        if (!isAbsRow(head) || !isAbsRow(firstRow(head))) return;
         if (head.querySelector("input,select,textarea,button,a")) return;
         head.setAttribute("data-ag-head", "");
         head.parentElement?.setAttribute("data-gt-wrap", "");
@@ -66,7 +74,7 @@ export function useTableLabels(active: boolean) {
       });
       root.querySelectorAll<HTMLElement>("[data-ag-head]").forEach((head) => {
         const cols = Array.from(head.children).map((c) => ({ left: parseFloat((c as HTMLElement).style.left) || 0, text: (c.textContent ?? "").trim() }));
-        for (let el = head.nextElementSibling; isAbsRow(el); el = el.nextElementSibling) {
+        for (let el = firstRow(head); isAbsRow(el); el = el.nextElementSibling) {
           el.setAttribute("data-ag-row", "");
           Array.from(el.children).forEach((cell) => {
             const left = parseFloat((cell as HTMLElement).style.left) || 0;
@@ -79,6 +87,9 @@ export function useTableLabels(active: boolean) {
 
     const label = () => {
       frame = 0;
+      const panel = document.getElementById("app-scroll");
+      if (!panel) return;
+      root = panel;
       labelGrids();
       labelAbsolute();
       root.querySelectorAll<HTMLTableElement>(".overflow-x-auto > table").forEach((table) => {
@@ -105,7 +116,7 @@ export function useTableLabels(active: boolean) {
     };
     label();
     const observer = new MutationObserver(schedule);
-    observer.observe(root, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
