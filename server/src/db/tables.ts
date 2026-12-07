@@ -56,6 +56,7 @@ export const TABLES = {
   mrdRegisterEntries: "mrd_register_entries",
   signatureRequests: "signature_requests",
   consentTemplates: "consent_templates",
+  otFiles: "ot_files",
   cssdSterilizers: "cssd_sterilizers",
   cssdSets: "cssd_sets",
   cssdCycles: "cssd_cycles",
@@ -2604,6 +2605,8 @@ export interface SignatureRequestRow extends Row {
   patient_name: string;
   patient_code: string;
   patient_phone: string;
+  /** The OT file this consent was made from, if any. */
+  ot_file_id?: number | null;
   /** Key of the form: a built-in one from consent-catalog.ts or `custom-…` for the hospital's own; blank for older rows. */
   template_key?: string;
   /** The form's wording in every language it has, as it was when this consent was made (placeholders filled in). */
@@ -2655,6 +2658,8 @@ export interface ConsentTemplateRow extends Row {
   titles: Record<string, string>;
   /** Body per language (English required). */
   bodies: Record<string, string>;
+  /** surgery | anaesthesia | blood | high-risk — what it counts as in the OT checklist. */
+  ot_role?: string | null;
   active: boolean;
   created_by: string;
   created_at: string;
@@ -3230,6 +3235,29 @@ export interface IpdDischargeClearanceRow extends Row {
   requested_at: string;
   responded_by: string;
   responded_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** One surgery's OT sheets for an admission: the case details, every filled box (with who and when) and the signatures. */
+export interface OtFileRow extends Row {
+  id: number;
+  hospital_id: number;
+  admission_id: number;
+  patient_id: number | null;
+  patient_name: string;
+  uhid: string;
+  ipd_no: string;
+  ward: string;
+  booking_id: number | null;
+  /** OtCaseHeader from src/types/ot-sheets.ts. */
+  header: Record<string, unknown>;
+  /** "<sheet>:<field>" → { v, by, role, at, auto? } */
+  entries: Record<string, { v: unknown; by: string; role: string; at: string; auto?: boolean }>;
+  /** sign-off id → who signed */
+  signoffs: Record<string, { by: string; byId: number; role: string; at: string }>;
+  created_by: string;
+  created_by_id: number | null;
   created_at: string;
   updated_at: string;
 }

@@ -20,6 +20,7 @@ import type {
   NurseTaskRow,
   NurseDailyItemRow,
   NurseDailyTickRow,
+  OtFileRow,
   TeamMemberRow,
   TeamMessageRow,
   AiTokenLimitRow,
@@ -427,6 +428,7 @@ export const ipdHandoversRepo = createRepository<IpdHandoverRow, ReturnType<type
 export const ipdAlertAcksRepo = createRepository<IpdAlertAckRow, ReturnType<typeof toIpdAlertAckDTO>>(TABLES.ipdAlertAcks, toIpdAlertAckDTO);
 export const ipdChecklistTemplatesRepo = createRepository<IpdChecklistTemplateRow, ReturnType<typeof toIpdChecklistTemplateDTO>>(TABLES.ipdChecklistTemplates, toIpdChecklistTemplateDTO);
 export const ipdChecklistsRepo = createRepository<IpdChecklistRow, ReturnType<typeof toIpdChecklistDTO>>(TABLES.ipdChecklists, toIpdChecklistDTO);
+export const otFilesRepo = createRepository<OtFileRow, OtFileRow>(TABLES.otFiles, (r) => r);
 export const otRoomsRepo = createRepository<OtRoomRow, ReturnType<typeof toOtRoomDTO>>(TABLES.otRooms, (r) => toOtRoomDTO(r));
 export const otEquipmentRepo = createRepository<OtEquipmentRow, ReturnType<typeof toOtEquipmentDTO>>(TABLES.otEquipment, toOtEquipmentDTO);
 export const documentsRepo = createRepository<DocumentRow, ReturnType<typeof toDocumentDTO>>(

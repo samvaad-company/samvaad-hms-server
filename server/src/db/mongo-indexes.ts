@@ -96,6 +96,7 @@ const SECONDARY: Record<string, string[]> = {
   [TABLES.cssdIssues]: ["hospital_id", "set_id", "status", "patient_id"],
   [TABLES.cssdSettings]: ["hospital_id"],
   [TABLES.consentTemplates]: ["hospital_id", "key"],
+  [TABLES.otFiles]: ["hospital_id", "admission_id", "patient_id"],
   [TABLES.signatureRequests]: ["hospital_id", "token", "status", "patient_id"],
   [TABLES.bloodTransfusions]: ["hospital_id", "unit_id", "patient_id", "crossmatch_id"],
   [TABLES.radiologyTests]: ["hospital_id", "status", "patient_id", "order_number"],

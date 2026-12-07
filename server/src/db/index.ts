@@ -47,7 +47,8 @@ let readyPromise: Promise<DatabaseAdapter> | null = null;
 // v27: handwritten prescription pages.
 // v28: discharge summaries.
 // v29: nurse tasks and the daily nurse checklist.
-const MONGO_SCHEMA_VERSION = 29;
+// v30: OT sheets (ot_files).
+const MONGO_SCHEMA_VERSION = 30;
 
 async function runMongoMaintenance(mongo: MongoAdapter): Promise<void> {
   try {

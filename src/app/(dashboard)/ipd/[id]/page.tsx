@@ -30,6 +30,7 @@ import { BedsideTab } from "@/components/ipd/patient/BedsideTab";
 import { DischargeTab } from "@/components/ipd/patient/DischargeTab";
 import { PrescriptionsTab } from "@/components/ipd/patient/PrescriptionsTab";
 import { TimelineTab } from "@/components/ipd/patient/TimelineTab";
+import { OtSheetsTab } from "@/components/ot-sheets/OtSheetsTab";
 import { ErrorLine, Pill, btn, done, inr, type ChartCtx } from "@/components/ipd/patient/ui";
 
 const TABS = [
@@ -42,6 +43,7 @@ const TABS = [
   { id: "io", label: "IV & I/O" },
   { id: "nursing", label: "Nursing care" },
   { id: "consents", label: "Consents & forms" },
+  { id: "ot", label: "OT sheets" },
   { id: "insurance", label: "TPA / insurance" },
   { id: "discharge", label: "Discharge" },
   { id: "timeline", label: "Timeline" },
@@ -172,7 +174,7 @@ export default function IpdPatientPage() {
       <div className={`${tw.gutterX} mb-[30px]`}>
         <div className={`${tw.surface.card} ${tw.radius.card} overflow-hidden`} style={{ minHeight: 500 }}>
           <nav aria-label="Patient chart" className="flex gap-1 overflow-x-auto border-b border-[color:var(--line)] px-3 sm:px-5">
-            {TABS.filter((t) => t.id !== "prescriptions" || can("prescriptions")).map((t) => (
+            {TABS.filter((t) => (t.id !== "prescriptions" || can("prescriptions")) && (t.id !== "ot" || can("nursing") || can("ot"))).map((t) => (
               <button key={t.id} type="button" onClick={() => go(t.id)} aria-current={tab === t.id ? "page" : undefined}
                 className={`flex shrink-0 cursor-pointer items-center gap-[6px] whitespace-nowrap border-b-2 px-3 py-[13px] text-[13px] transition-colors ${tab === t.id ? "border-[color:var(--brand)] text-[color:var(--brand)]" : "border-transparent text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]"}`}>
                 {t.label}
@@ -190,6 +192,7 @@ export default function IpdPatientPage() {
           {tab === "io" && <IvIoTab ctx={ctx} />}
           {tab === "nursing" && <NursingTab ctx={ctx} />}
           {tab === "consents" && <ConsentsTab ctx={ctx} />}
+          {tab === "ot" && (can("nursing") || can("ot")) && <OtSheetsTab admissionId={Number(id)} />}
           {tab === "insurance" && <InsuranceTab ctx={ctx} />}
           {tab === "discharge" && <DischargeTab ctx={ctx} />}
           {tab === "timeline" && <TimelineTab ctx={ctx} />}

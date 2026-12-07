@@ -52,7 +52,9 @@ export function NewConsentDrawer({ patient, onClose, onMade }: {
   const fill = (text: string) => text
     .replace(/\{\{\s*patient_name\s*\}\}/gi, picked?.name ?? "…")
     .replace(/\{\{\s*age\s*\}\}/gi, "…")
-    .replace(/\{\{\s*date\s*\}\}/gi, new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }));
+    .replace(/\{\{\s*date\s*\}\}/gi, new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }))
+    // The rest (UHID, surgery, surgeon…) is filled in when the consent is made.
+    .replace(/\{\{\s*[a-z_]+\s*\}\}/gi, "…");
 
   async function make(andPrint: boolean) {
     if (!picked || !form) return;
@@ -124,11 +126,11 @@ export function NewConsentDrawer({ patient, onClose, onMade }: {
             <div className="mt-2 rounded-[10px] border border-[color:var(--line)] bg-[color:var(--faint)] p-4">
               {form && <>
               <p lang={LANGUAGE_TAG[language]} className="text-[16px] font-semibold text-[color:var(--ink)]">{fill(form.titles[language])}</p>
-              <p lang={LANGUAGE_TAG[language]} className="mt-2 text-[15px] leading-[24px] text-[color:var(--ink)]">{fill(form.bodies[language])}</p>
+              <p lang={LANGUAGE_TAG[language]} className="mt-2 whitespace-pre-line text-[15px] leading-[24px] text-[color:var(--ink)]">{fill(form.bodies[language])}</p>
               {english && language !== "English" && (
                 <div className="mt-3 border-t border-[color:var(--line)] pt-3">
                   <p className="text-[13px] font-medium text-[color:var(--ink)]">{fill(form.titles.English)}</p>
-                  <p lang="en" className="mt-1 text-[13px] leading-[20px] text-[color:var(--ink-soft)]">{fill(form.bodies.English)}</p>
+                  <p lang="en" className="mt-1 whitespace-pre-line text-[13px] leading-[20px] text-[color:var(--ink-soft)]">{fill(form.bodies.English)}</p>
                 </div>
               )}
               </>}

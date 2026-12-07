@@ -189,7 +189,7 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
       {card(
         <>
           <h2 className="text-[15px] font-semibold text-[#11111c]">{t.step1}</h2>
-          <div className="mt-3 rounded-[10px] border border-[#e3e4e8] bg-[#f7f8f9] p-3 text-[15px] leading-[25px] text-[#11111c]">{text.body}</div>
+          <div className="mt-3 rounded-[10px] border border-[#e3e4e8] bg-[#f7f8f9] whitespace-pre-line p-3 text-[15px] leading-[25px] text-[#11111c]">{text.body}</div>
           <button onClick={() => setFull(true)} className="mt-3 flex h-[42px] w-full items-center justify-center gap-2 rounded-[10px] border border-[#e3e4e8] text-[14px] text-[#11111c] hover:bg-[#f7f8f9] cursor-pointer"><FileText size={16} /> {t.openFull}</button>
         </>,
       )}
@@ -242,8 +242,8 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
               <div><p className="text-[12px] text-[#57575f]">{form.hospitalName}</p><h2 className="text-[19px] font-bold text-[#11111c]">{text.title}</h2><p className="text-[13px] text-[#57575f]">{t.forName(form.patientName)}</p></div>
               <button onClick={() => setFull(false)} aria-label={t.closeFull} className="rounded-[8px] p-1 text-[#57575f] hover:bg-[#f0f1f3] cursor-pointer"><X size={20} /></button>
             </div>
-            <p className="mt-4 text-[16px] leading-[27px] text-[#11111c]">{text.body}</p>
-            {english && <div className="mt-4 border-t border-[#e3e4e8] pt-3"><p className="text-[13px] font-semibold text-[#11111c]">{english.title}</p><p lang="en" className="mt-1 text-[14px] leading-[22px] text-[#33343d]">{english.body}</p></div>}
+            <p className="mt-4 whitespace-pre-line text-[16px] leading-[27px] text-[#11111c]">{text.body}</p>
+            {english && <div className="mt-4 border-t border-[#e3e4e8] pt-3"><p className="text-[13px] font-semibold text-[#11111c]">{english.title}</p><p lang="en" className="mt-1 whitespace-pre-line text-[14px] leading-[22px] text-[#33343d]">{english.body}</p></div>}
             <button onClick={() => setFull(false)} className="mt-5 h-[44px] w-full rounded-[10px] bg-[color:var(--brand)] text-[14px] font-medium text-white cursor-pointer">{t.closeFull}</button>
           </div>
         </div>

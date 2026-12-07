@@ -25,6 +25,7 @@
     "test:mobile": "tsx scripts/test-mobile.ts",
     "test:google-login": "tsx scripts/test-google-login.ts",
     "test:ot": "tsx scripts/test-ot.ts",
+    "test:ot-sheets": "tsx scripts/test-ot-sheets.ts",
     "test:labpriority": "tsx scripts/test-lab-priority.ts",
     "test:bloodbank": "tsx scripts/test-bloodbank.ts",
     "test:mrd": "tsx scripts/test-mrd.ts",

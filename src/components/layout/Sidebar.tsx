@@ -152,6 +152,7 @@ const groups: NavGroup[] = [
       { href: "/case-files",    label: "IPD case file",    icon: FolderOpen, resource: "casefile" },
       { href: "/checklists",    label: "Checklists",    icon: ListChecks, resource: "nursing", key: "5" },
       { href: "/ot",            label: "OT",            icon: Scissors,   resource: "ot", key: "U" },
+      { href: "/ot-checklists", label: "OT sheets",     icon: ClipboardList, anyResource: ["nursing", "ot"] },
       { href: "/beds",          label: "Beds & Wards",  icon: LayoutGrid, resource: "beds", key: "B" },
     ],
   },

@@ -49,11 +49,11 @@ export function ConsentDocument({ doc }: { doc: ConsentDocumentDTO }) {
             <div key={k}><dt className="text-[10px] text-[#666]">{k}</dt><dd className="mt-[2px] text-[13px]">{v}</dd></div>
           ))}
         </dl>
-        <p lang={LANGUAGE_TAG[lang]} className="mt-6 text-[14px] leading-[26px]">{text.body}</p>
+        <p lang={LANGUAGE_TAG[lang]} className="mt-6 whitespace-pre-line text-[14px] leading-[26px]">{text.body}</p>
         {english && (
           <div className="mt-5 border-t border-[#ddd] pt-4">
             <p className="text-[12px] font-semibold">{english.title}</p>
-            <p lang="en" className="mt-1 text-[12px] leading-[20px] text-[#222]">{english.body}</p>
+            <p lang="en" className="mt-1 whitespace-pre-line text-[12px] leading-[20px] text-[#222]">{english.body}</p>
           </div>
         )}
         <div className="mt-16 grid gap-10" style={{ gridTemplateColumns: "1fr 1fr" }}>

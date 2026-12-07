@@ -6,9 +6,9 @@ import Link from "next/link";
 import { FileCheck2, Plus } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { useList, useMutation } from "@/lib/api/hooks";
-import type { ConsentDTO, IpdChecklistDTO, TpaClaimDTO } from "@/types/api";
+import type { ConsentDTO, ConsentTemplateDTO, IpdChecklistDTO, TpaClaimDTO } from "@/types/api";
 import type { PreauthSummaryDTO } from "@/types/preauth";
-import { CONSENT_FORMS, CONSENT_LANGUAGES } from "@/types/consent-catalog";
+import { CONSENT_LANGUAGES } from "@/types/consent-catalog";
 import { Modal } from "@/components/shared/Modal";
 import { FormRow, FormSelect } from "@/components/shared/FormRow";
 import { ChecklistDrawer } from "@/components/ipd/checklists/ChecklistDrawer";
@@ -26,9 +26,15 @@ const ON_ADMISSION = [
 ];
 
 export function NewConsentDialog({ ctx, open, onClose, onMade, only }: { ctx: ChartCtx; open: boolean; onClose: () => void; onMade: () => void; only?: string[] }) {
-  const forms = CONSENT_FORMS.filter((f) => !only || only.includes(f.key));
-  const [key, setKey] = useState(forms[0]?.key ?? "");
-  const [language, setLanguage] = useState<string>("English");
+  // The forms come from the consent master, so the hospital's own wording is offered too.
+  const { items: templates } = useList<ConsentTemplateDTO>("/consents/templates");
+  const forms = templates.filter((t) => t.active && (!only || only.includes(t.key)));
+  const [picked, setPicked] = useState("");
+  const form = forms.find((f) => f.key === picked) ?? forms[0];
+  const key = form?.key ?? "";
+  const languages = CONSENT_LANGUAGES.filter((l) => form?.languages.includes(l));
+  const [chosen, setLanguage] = useState<string>("English");
+  const language = languages.find((l) => l === chosen) ?? "English";
   const { run, loading, error, reset } = useMutation();
   async function make() {
     if (!ctx.record.patientRefId) return;
@@ -40,8 +46,8 @@ export function NewConsentDialog({ ctx, open, onClose, onMade, only }: { ctx: Ch
     <Modal open={open} onClose={() => { reset(); onClose(); }} title="New consent" subtitle="It opens in the patient's language, ready to be signed on a phone or on paper."
       footer={<><button onClick={onClose} className={`${btn.base} ${btn.ghost}`}>Cancel</button><button onClick={make} disabled={loading || !key} className={`${btn.base} ${btn.solid}`}>{loading ? "Making…" : "Create consent"}</button></>}>
       <div className="flex flex-col gap-3">
-        <FormRow label="Form"><FormSelect value={key} onChange={setKey} options={forms.map((f) => ({ value: f.key, label: f.title.English }))} /></FormRow>
-        <FormRow label="Language"><FormSelect value={language} onChange={setLanguage} options={CONSENT_LANGUAGES.map((l) => ({ value: l, label: l }))} /></FormRow>
+        <FormRow label="Form"><FormSelect value={key} onChange={setPicked} options={forms.map((f) => ({ value: f.key, label: f.titles.English }))} /></FormRow>
+        <FormRow label="Language"><FormSelect value={language} onChange={setLanguage} options={languages.map((l) => ({ value: l, label: l }))} /></FormRow>
         <ErrorLine error={error} />
       </div>
     </Modal>

@@ -26,7 +26,7 @@ import { type Session } from "@/auth/session";
 import { scopeToHospital, assertOwnedByHospital, requireHospitalId } from "@/services/hospital-scope";
 import { CONSENT_DELIVERIES, type ConsentCountsDTO, type ConsentDocumentDTO, type ConsentDTO, type ConsentTextDTO, type PublicConsentDTO } from "@shared/types/api";
 import { CONSENT_LANGUAGES, RELATIONS, consentForm } from "@shared/types/consent-catalog";
-import { fillPlaceholders, resolveTemplate } from "@/services/consent-templates-service";
+import { fillPlaceholders, resolveTemplate, type ConsentVars } from "@/services/consent-templates-service";
 import { publicAppUrl, sendSigningLink } from "@/services/whatsapp-service";
 import type { WhatsappSendResult } from "@shared/types/api";
 
@@ -50,8 +50,8 @@ const makeSchema = {
   includeEnglish: { type: "boolean", required: false, default: false },
 } as const;
 
-/** Make a consent for a patient: nothing is sent yet; print it, sign it on paper, or send a link. */
-export async function makeConsent(patientId: number, input: unknown, actor: Session): Promise<ConsentDTO> {
+/** Make a consent for a patient: nothing is sent yet; print it, sign it on paper, or send a link. An OT file passes the case details for the wording. */
+export async function makeConsent(patientId: number, input: unknown, actor: Session, ot?: { fileId: number; vars: Omit<ConsentVars, "patientName" | "age"> }): Promise<ConsentDTO> {
   const data = validate(makeSchema, input);
   const form = await resolveTemplate(data.template, actor);
   const patient = await patientsRepo.getRow(patientId);
@@ -59,7 +59,7 @@ export async function makeConsent(patientId: number, input: unknown, actor: Sess
   const language = data.language as (typeof CONSENT_LANGUAGES)[number];
   if (!form.bodies[language]) throw new ValidationError([{ field: "language", message: `"${form.titles.English}" has no ${language} text — choose another language or add it to the template` }]);
   // Copy the finished wording onto the consent, so editing the template later never changes what was issued.
-  const vars = { patientName: patient!.name, age: patient!.age ?? null };
+  const vars: ConsentVars = { uhid: patient!.patient_code, ...ot?.vars, patientName: patient!.name, age: patient!.age ?? null };
   const texts: Record<string, ConsentTextDTO> = {};
   for (const l of CONSENT_LANGUAGES) if (form.bodies[l]) texts[l] = { title: fillPlaceholders(form.titles[l], vars), body: fillPlaceholders(form.bodies[l], vars) };
   const row = await signatureRequestsRepo.create({
@@ -69,6 +69,7 @@ export async function makeConsent(patientId: number, input: unknown, actor: Sess
     patient_code: patient!.patient_code,
     patient_phone: patient!.phone ?? "",
     template_key: form.key,
+    ot_file_id: ot?.fileId ?? null,
     template_texts: texts,
     form_title: texts[language].title,
     form_body: texts[language].body,

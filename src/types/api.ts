@@ -2034,6 +2034,10 @@ export interface ConsentDTO {
 
 /** A form a consent can be made from: one of the built-in ones, or one the hospital wrote. */
 export interface ConsentTemplateDTO {
+  /** What it counts as in the OT checklist (surgery, anaesthesia, blood, high-risk), or null. */
+  otRole: string | null;
+  /** One of the OT forms every hospital starts with: it can be edited or switched off, not deleted. */
+  starter: boolean;
   /** Built-in key, or `custom-…`. */
   key: string;
   /** Database id of a custom template; null for a built-in one. */
