@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { tw } from "@/lib/design-system";
 import { formatDate, inDateRange, type DateRangeId } from "@/lib/dates";
-import { FlaskConical, Plus, Upload, Eye, FileText, Loader2, Download, ScanLine, Copy, Check, Building2 } from "lucide-react";
+import { FlaskConical, Plus, Upload, Eye, FileText, Loader2, ScanLine, Copy, Check, Building2 } from "lucide-react";
 import { useList, useMutation, useItem } from "@/lib/api/hooks";
 import { api } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth-context";
@@ -14,7 +14,6 @@ import { useRowActions } from "@/lib/api/useRowActions";
 import { RowMenu } from "@/components/shared/RowMenu";
 import type {
   LabTestDTO,
-  LabReportFileDTO,
   LabPatientDetailDTO,
   PatientDTO,
   LabLinkDTO,
@@ -35,83 +34,7 @@ import { PatientPicker } from "@/components/shared/PatientPicker";
 import { FormRow, FormInput, FormSelect, FormTextarea } from "@/components/shared/FormRow";
 import { SampleBarcodeModal } from "@/components/shared/SampleBarcodeModal";
 import { PatientName } from "@/components/loyalty/PatientName";
-
-// ─── Report viewer ────────────────────────────────────────────────────────────
-
-/** In-app viewer for uploaded reports — avoids popup blockers entirely. */
-function ReportViewerModal({
-  test,
-  onClose,
-}: {
-  test: LabTestDTO;
-  onClose: () => void;
-}) {
-  const [file, setFile] = useState<LabReportFileDTO | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api
-      .get<LabReportFileDTO>(`/lab/${test.id}/report`)
-      .then(setFile)
-      .catch((e: Error) => setError(e.message));
-  }, [test.id]);
-
-  const isPdf = file?.fileName.toLowerCase().endsWith(".pdf");
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={`Report — ${test.testName}`}
-      width={760}
-      footer={
-        <>
-          {file && (
-            <a
-              href={file.fileUrl}
-              download={file.fileName}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-2 text-[13px] font-normal text-[color:var(--brand)] border border-[color:var(--brand)] px-5 py-[8px] rounded-full hover:bg-[color:var(--brand-soft)] transition-colors"
-            >
-              <Download size={14} /> Download
-            </a>
-          )}
-          <button onClick={onClose} className="text-[13px] font-normal text-[color:var(--ink-soft)] border border-[color:var(--line)] px-5 py-[8px] rounded-full hover:bg-[color:var(--subtle)] transition-colors">Close</button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <p className="text-[13px] font-light text-[color:var(--ink-soft)]">
-          <PatientName id={test.patientId} name={test.patientName} /> · {test.patientAge} yrs
-          {file?.uploadedBy && <> · Uploaded by <span className="font-normal text-[color:var(--ink)]">{file.uploadedBy}</span></>}
-          {file?.uploadedAt && <> · {file.uploadedAt}</>}
-        </p>
-        {file?.note && (
-          <div className="text-[13px] font-normal text-[color:var(--ink)] bg-[color:var(--subtle)] rounded-[8px] px-3 py-2">
-            {file.note}
-          </div>
-        )}
-        {error && (
-          <div className="text-[13px] text-[#ff0004] bg-[#ffe9e9] rounded-[8px] px-3 py-2">{error}</div>
-        )}
-        {!file && !error && (
-          <div className="flex items-center justify-center py-16 text-[color:var(--ink-soft)]">
-            <Loader2 size={20} className="animate-spin" />
-          </div>
-        )}
-        {file && (
-          isPdf ? (
-            <iframe src={file.fileUrl} title="Report document" className="w-full rounded-[8px] border border-[color:var(--line)]" style={{ height: 480 }} />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={file.fileUrl} alt="Report document" className="w-full rounded-[8px] border border-[color:var(--line)] object-contain" style={{ maxHeight: 480 }} />
-          )
-        )}
-      </div>
-    </Modal>
-  );
-}
+import { ReportViewerModal } from "@/components/reports/ReportViewerModal";
 
 /**
  * The test's price is the routed-to center's call, not this hospital's — so
@@ -253,11 +176,6 @@ function PatientDetailModal({
 
 // ─── Upload modal ─────────────────────────────────────────────────────────────
 
-/** Keeps a file name safe as a Firebase Storage path segment. */
-function sanitizeFileName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, "_");
-}
-
 function UploadReportModal({
   test,
   onClose,
@@ -283,11 +201,8 @@ function UploadReportModal({
       return;
     }
 
-    // Path-scoped by patient ID so reports are easy to find/audit in the
-    // Firebase console: reports/lab/{patientId}/{testId}-{fileName}.
-    const path = `reports/lab/${test.patientId}/${test.id}-${sanitizeFileName(file.name)}`;
     setStage("storage");
-    const fileUrl = await uploadReportFile(path, file).catch((e: Error) => {
+    const fileUrl = await uploadReportFile("lab", test.id, file).catch((e: Error) => {
       setUploadError(e.message || "Upload to Firebase Storage failed");
       return null;
     });
@@ -327,7 +242,7 @@ function UploadReportModal({
             className="flex items-center gap-2 text-[13px] font-normal text-white bg-[color:var(--brand)] px-5 py-[8px] rounded-full hover:bg-[color:var(--brand-hover)] transition-colors disabled:opacity-50"
           >
             {stage !== "idle" || loading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-            {stage === "storage" ? "Uploading…" : stage === "saving" ? "Saving…" : "Upload Report"}
+            {stage === "storage" ? "Uploading…" : stage === "saving" ? "Reading report…" : "Upload Report"}
           </button>
         </>
       }
@@ -1002,10 +917,19 @@ function LabPageInner() {
         <UploadReportModal
           test={uploadFor}
           onClose={() => setUploadFor(null)}
-          onUploaded={reload}
+          // Straight on to the report, so its text can be checked while the file is fresh in mind.
+          onUploaded={() => { reload(); setViewing(uploadFor); }}
         />
       )}
-      {viewing && <ReportViewerModal test={viewing} onClose={() => setViewing(null)} />}
+      {viewing && (
+        <ReportViewerModal
+          kind="lab"
+          testId={viewing.id}
+          testName={viewing.testName}
+          patient={<><PatientName id={viewing.patientId} name={viewing.patientName} /> · {viewing.patientAge} yrs</>}
+          onClose={() => setViewing(null)}
+        />
+      )}
       {barcodeFor && <SampleBarcodeModal test={barcodeFor} onClose={() => setBarcodeFor(null)} />}
       <PageHeader
         title="Laboratory"

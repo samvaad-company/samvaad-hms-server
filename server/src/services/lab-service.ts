@@ -15,6 +15,7 @@ import {
   hospitalsRepo,
   labCentersRepo,
   hospitalLabLinksRepo,
+  reportTextsRepo,
 } from "@/repositories";
 import { toLabDTO } from "@/repositories/mappers";
 import { type QueryOptions } from "@/db/adapter";
@@ -37,6 +38,7 @@ import {
   type LabTestDTO,
 } from "@shared/types/api";
 import { nextNumber } from "@/services/id-service";
+import { assertUploadedReportUrl } from "@/services/report-files";
 
 export const LAB_PRIORITIES = ["Routine", "Urgent", "STAT"] as const;
 export const LAB_DISCOUNT_TYPES = ["percent", "amount"] as const;
@@ -50,7 +52,7 @@ function isLabOwner(row: LabTestRow, actor: Session): boolean {
   return false;
 }
 
-function assertLabAccessible(
+export function assertLabAccessible(
   row: LabTestRow | null | undefined,
   actor: Session,
   what = "Lab test",
@@ -364,12 +366,12 @@ export async function deleteLab(id: number, actor: Session) {
   const existing = await labRepo.getRow(id);
   assertHospitalOwner(existing, actor, "Lab test");
   await labRepo.remove(id);
+  const text = await reportTextsRepo.findRow([{ column: "kind", op: "eq", value: "lab" }, { column: "test_id", op: "eq", value: id }]);
+  if (text) await reportTextsRepo.remove(text.id);
   await audit(actor, "delete", "lab", id);
 }
 
 // ── Report documents ─────────────────────────────────────────────────────────
-
-const FIREBASE_STORAGE_URL = /^https:\/\/(firebasestorage\.googleapis\.com|storage\.googleapis\.com)\//;
 
 /**
  * Attach a report document to a test. The file itself was already uploaded
@@ -400,9 +402,7 @@ export async function uploadLabReport(
   const note = String(body.note ?? "").trim();
 
   if (!fileName) throw new BadRequestError("fileName is required");
-  if (!FIREBASE_STORAGE_URL.test(fileUrl)) {
-    throw new BadRequestError("fileUrl must be a Firebase Storage download URL");
-  }
+  assertUploadedReportUrl(fileUrl, actor, "lab", id);
   if (existing.status === "Cancelled") throw new ConflictError("This test was cancelled, so a report can't be attached to it");
   if (existing.sample_status !== "Collected") throw new ConflictError("Collect the sample before attaching a report");
 

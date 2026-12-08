@@ -146,6 +146,7 @@ const SECONDARY: Record<string, string[]> = {
   [TABLES.preauthForms]: ["hospital_id", "patient_id", "status", "doctor_id"],
   [TABLES.signatureAssets]: ["hospital_id", "owner_id", "kind"],
   [TABLES.formSignings]: ["hospital_id", "form_ref", "patient_id"],
+  [TABLES.reportTexts]: ["hospital_id", "test_id"],
   [TABLES.notifications]: ["hospital_id", "user_id", "read_at"],
   [TABLES.aiTokenUsage]: ["hospital_id", "user_id", "month", "created_at"],
   [TABLES.aiFeatureUsage]: ["hospital_id", "feature", "month", "ref"],
@@ -192,6 +193,7 @@ export const UNIQUE_COMPOUND: { table: string; fields: string[]; ci?: boolean; n
   { table: TABLES.teamMembers, fields: ["conversation_id", "user_id"], name: "uniq_conversation_member" },
   { table: TABLES.dischargeSummaries, fields: ["hospital_id", "admission_id"], name: "uniq_hospital_admission_summary" },
   { table: TABLES.formSignings, fields: ["hospital_id", "form_type", "form_ref", "form_key"], name: "uniq_form_signing" },
+  { table: TABLES.reportTexts, fields: ["kind", "test_id"], name: "uniq_report_text" },
   { table: TABLES.nurseDailyTicks, fields: ["hospital_id", "tick_date", "user_id", "item_id"], name: "uniq_nurse_day_item" },
 ];
 

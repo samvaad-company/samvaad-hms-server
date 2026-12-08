@@ -20,7 +20,7 @@ const KIND: Record<AiCostLineDTO["kind"], { label: string; cls: string }> = {
 };
 
 interface Caps {
-  scribeBudgetInr: number; rxReviewBudgetInr: number; botBudgetInr: number; botRepliesPerNumberPerDay: number;
+  scribeBudgetInr: number; rxReviewBudgetInr: number; botBudgetInr: number; reportTextBudgetInr: number; botRepliesPerNumberPerDay: number;
   geminiInputUsdPerMillion: number; geminiOutputUsdPerMillion: number; geminiAudioUsdPerMillion: number; usdToInr: number;
   whatsappUtilityInr: number; razorpayFeePercent: number; gstPercent: number;
   hostingMonthlyInr: number; databaseMonthlyInr: number; otherMonthlyInr: number;
@@ -31,6 +31,7 @@ const GROUPS: { title: string; hint: string; fields: { key: keyof Caps; label: s
     { key: "scribeBudgetInr", label: "Consultation scribe", suffix: "₹ / month" },
     { key: "rxReviewBudgetInr", label: "Prescription AI review", suffix: "₹ / month" },
     { key: "botBudgetInr", label: "WhatsApp bot AI replies", suffix: "₹ / month" },
+    { key: "reportTextBudgetInr", label: "Reading scanned reports", suffix: "₹ / month" },
     { key: "botRepliesPerNumberPerDay", label: "AI replies per patient number", suffix: "per day (0 = no limit)" },
   ] },
   { title: "Your bills", hint: "Typed in from the host and database invoices so the total covers the whole month.", fields: [

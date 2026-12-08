@@ -137,6 +137,7 @@ export const TABLES = {
   caseFileEntries: "case_file_entries",
   signatureAssets: "signature_assets",
   formSignings: "form_signings",
+  reportTexts: "report_texts",
   notifications: "notifications",
   aiTokenUsage: "ai_token_usage",
   aiFeatureUsage: "ai_feature_usage",
@@ -1705,6 +1706,30 @@ export interface FormSigningRow extends Row {
   updated_at: string;
 }
 
+/** The text of one lab or radiology report, kept beside the uploaded file (see report-text-service.ts). */
+export interface ReportTextRow extends Row {
+  id: number;
+  hospital_id: number;
+  /** lab | radiology */
+  kind: "lab" | "radiology";
+  test_id: number;
+  /** Fingerprint of the file the text came from: a new upload leaves this text behind. */
+  source_key: string;
+  text: string;
+  /** pdf (read from the PDF itself) | ai (read from a scan or photo) | typed */
+  method: "pdf" | "ai" | "typed" | null;
+  /** draft | checked */
+  status: "draft" | "checked";
+  read_note: string;
+  checked_by: string | null;
+  checked_at: string | null;
+  updated_by: string;
+  /** Goes up on every change so a check can't be saved over a newer file or edit. */
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
 /** An image a person or the hospital keeps for signing forms: a doctor's signature, a doctor's stamp, or the hospital's stamp (owner_id 0). */
 export interface SignatureAssetRow extends Row {
   id: number;
@@ -1795,7 +1820,7 @@ export interface AiTokenUsageRow extends Row {
 export interface AiFeatureUsageRow extends Row {
   id: number;
   hospital_id: number;
-  /** scribe | rx_review | whatsapp_bot */
+  /** scribe | rx_review | whatsapp_bot | report_text */
   feature: string;
   user_id: number | null;
   user_name: string;

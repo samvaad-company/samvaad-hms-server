@@ -14,6 +14,7 @@ import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth, signInWithCustomToken, type Auth } from "firebase/auth";
 import { getStorage, ref, uploadBytes, getDownloadURL, type FirebaseStorage } from "firebase/storage";
 import { api } from "@/lib/api/client";
+import { reportObjectPath, type ReportKind } from "@/lib/report-path";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -51,10 +52,12 @@ export function getFirebaseStorage(): FirebaseStorage {
  * Exchanges the app's own session for a Firebase sign-in, so Storage
  * Security Rules can see this user's role claim. Coalesces concurrent
  * callers onto one in-flight sign-in instead of minting a token per call.
+ *
+ * Always signs in afresh: Firebase remembers the last sign-in in the browser,
+ * which on a shared desk may be somebody else.
  */
 export function ensureFirebaseSignedIn(): Promise<void> {
   const auth = getFirebaseAuth();
-  if (auth.currentUser) return Promise.resolve();
   if (signInPromise) return signInPromise;
 
   signInPromise = (async () => {
@@ -66,10 +69,11 @@ export function ensureFirebaseSignedIn(): Promise<void> {
   return signInPromise;
 }
 
-/** Uploads one file to Storage and returns its public download URL. */
-export async function uploadReportFile(path: string, file: File): Promise<string> {
+/** Uploads one report to the signed-in uploader's own folder and returns its download URL. */
+export async function uploadReportFile(kind: ReportKind, testId: number, file: File): Promise<string> {
   await ensureFirebaseSignedIn();
-  const fileRef = ref(getFirebaseStorage(), path);
+  const uid = getFirebaseAuth().currentUser!.uid;
+  const fileRef = ref(getFirebaseStorage(), reportObjectPath(uid, kind, testId, file.name));
   await uploadBytes(fileRef, file, { contentType: file.type });
   return getDownloadURL(fileRef);
 }

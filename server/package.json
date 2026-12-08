@@ -32,6 +32,7 @@
     "test:consents": "tsx scripts/test-consents.ts",
     "test:claim-forms": "tsx scripts/test-claim-forms.ts",
     "test:form-signing": "tsx scripts/test-form-signing.ts",
+    "test:report-text": "tsx scripts/test-report-text.ts",
     "test:cssd": "tsx scripts/test-cssd.ts",
     "test:hr": "tsx scripts/test-hr.ts",
     "test:setup": "tsx scripts/test-setup.ts",
@@ -76,7 +77,9 @@
     "@hono/node-server": "^1.14.0",
     "firebase-admin": "^14.2.0",
     "hono": "^4.7.0",
-    "mongodb": "^7.5.0"
+    "mongodb": "^7.5.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38"
   },
   "devDependencies": {
     "@types/node": "^20",
