@@ -51,7 +51,8 @@ let readyPromise: Promise<DatabaseAdapter> | null = null;
 // v31: signatures and stamps placed on claim and pre-auth forms (form_signings).
 // v32: one signature record per form.
 // v33: the text of lab and radiology reports (report_texts).
-const MONGO_SCHEMA_VERSION = 33;
+// v34: root-admin panel (root_admins, hospital_controls, hospital_subscriptions, hospital_payments).
+const MONGO_SCHEMA_VERSION = 34;
 
 async function runMongoMaintenance(mongo: MongoAdapter): Promise<void> {
   try {

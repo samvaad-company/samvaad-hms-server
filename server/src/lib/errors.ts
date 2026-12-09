@@ -12,6 +12,9 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "RATE_LIMITED"
+  | "HOSPITAL_DISABLED"
+  | "SUBSCRIPTION_EXPIRED"
+  | "MODULE_DISABLED"
   | "INTERNAL";
 
 export interface FieldError {
@@ -59,6 +62,13 @@ export class UnauthorizedError extends AppError {
 export class ForbiddenError extends AppError {
   constructor(message = "You do not have permission to perform this action") {
     super(403, "FORBIDDEN", message);
+  }
+}
+
+/** A hospital turned away because the root admin disabled it, its subscription is blocked, or a module is off. 403 with its own code so the apps can show the message. */
+export class AccessDeniedError extends AppError {
+  constructor(code: "HOSPITAL_DISABLED" | "SUBSCRIPTION_EXPIRED" | "MODULE_DISABLED", message: string) {
+    super(403, code, message);
   }
 }
 

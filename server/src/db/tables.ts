@@ -42,6 +42,10 @@ export const TABLES = {
   labCenters: "lab_centers",
   hospitalLabLinks: "hospital_lab_links",
   platformBills: "platform_bills",
+  rootAdmins: "root_admins",
+  hospitalControls: "hospital_controls",
+  hospitalSubscriptions: "hospital_subscriptions",
+  hospitalPayments: "hospital_payments",
   auditLogs: "audit_logs",
   bloodDonors: "blood_donors",
   bloodUnits: "blood_units",
@@ -3307,6 +3311,79 @@ export interface OtFileRow extends Row {
   signoffs: Record<string, { by: string; byId: number; role: string; at: string }>;
   created_by: string;
   created_by_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+
+/**
+ * The root-admin panel (see services/root-*.ts). Root admins are platform operators, kept apart from the hospitals' own `users`
+ * so a hospital login can never become a root login. Hospitals that have no row in `hospital_controls` / `hospital_subscriptions`
+ * behave exactly as before: every module on, no expiry.
+ */
+export interface RootAdminRow extends Row {
+  id: number;
+  email: string;
+  name: string;
+  /** scrypt hash (auth/password.ts); the password itself only ever comes from the environment or the sign-in form. */
+  password_hash: string;
+  status: string;
+  /** Base32 TOTP secret once two-step sign-in is switched on; empty until then. */
+  totp_secret: string;
+  /** Bumped to sign this admin out everywhere (password or 2-step change, "sign out all"). */
+  token_version: number;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HospitalControlRow extends Row {
+  id: number;
+  hospital_id: number;
+  /** module key -> on/off. A module that is missing from the map is on. */
+  modules: Record<string, boolean>;
+  /** Shown to the hospital's staff while the hospital is disabled. */
+  disabled_reason: string;
+  disabled_at: string | null;
+  disabled_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HospitalSubscriptionRow extends Row {
+  id: number;
+  hospital_id: number;
+  plan: string;
+  /** "monthly" | "quarterly" | "half-yearly" | "yearly" */
+  cycle: string;
+  /** Rupees per cycle, before GST. */
+  amount: number;
+  /** YYYY-MM-DD, the last day the subscription covers. */
+  expires_on: string;
+  /** Days after expiry before the hospital is blocked (only when `enforce`). */
+  grace_days: number;
+  /** When true a hospital past expiry + grace is blocked automatically; when false it is only flagged. */
+  enforce: boolean;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HospitalPaymentRow extends Row {
+  id: number;
+  hospital_id: number;
+  /** The invoice (platform_bills) this payment settles, when there is one. */
+  bill_id: number | null;
+  bill_number: string;
+  /** "payment" | "renewal" */
+  kind: string;
+  amount: number;
+  paid_on: string;
+  method: string;
+  reference: string;
+  period_from: string;
+  period_to: string;
+  recorded_by: string;
   created_at: string;
   updated_at: string;
 }

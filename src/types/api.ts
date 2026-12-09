@@ -971,6 +971,8 @@ export interface SessionUserDTO {
   labCenterId: number | null;
   doctorId: number | null;
   permissions: Record<string, "none" | "read" | "add" | "edit" | "write">;
+  /** Module keys (types/modules.ts) the root admin has switched off for this hospital; their menu items are hidden. */
+  disabledModules?: string[];
 }
 
 export const BLOOD_COMPONENTS = ["Whole blood", "PRBC", "Platelets", "Plasma", "Cryoprecipitate"] as const;

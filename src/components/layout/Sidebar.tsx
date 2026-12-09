@@ -72,6 +72,7 @@ import { useAuth } from "@/lib/auth-context";
 import { hasStaffChat } from "@/types/team-chat";
 import { useCollapsedGroups } from "@/lib/sidebar-groups";
 import { FULL_SCREEN_ROUTES } from "@/lib/layout-routes";
+import { moduleForNav } from "@/types/modules";
 import Image from "next/image";
 import logo from "../../../public/favicon.svg";
 
@@ -272,6 +273,8 @@ export const Sidebar = memo(function Sidebar({ collapsed, onToggle, drawerOpen, 
               (!item.resource || (user ? can(item.resource) : false)) &&
               (!item.anyResource || (user ? item.anyResource.some((r) => can(r, "write")) : false)) &&
               (!item.staffChat || (!!user && hasStaffChat(user))) &&
+              // A module the root admin has switched off for this hospital leaves the menu (the API refuses it too).
+              !((m) => !!m && !!user?.disabledModules?.includes(m.key))(moduleForNav(item.href)) &&
               !item.hiddenForRoles?.includes(user?.role ?? "") &&
               (!item.onlyForRoles || item.onlyForRoles.includes(user?.role ?? "")),
           ),

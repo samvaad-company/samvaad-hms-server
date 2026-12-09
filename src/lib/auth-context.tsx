@@ -47,6 +47,17 @@ export function AuthProvider({
       .catch(() => dispatch(userLoaded(null)));
   }, [dispatch, store, initialUser]);
 
+  // The root admin can switch a module off (or the hospital) while someone is signed in: pick the change up without a new login.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || !store.getState().auth.user) return;
+      api.get<SessionUserDTO>("/auth/me").then((me) => dispatch(userLoaded(me))).catch(() => undefined);
+    };
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, [dispatch, store]);
+
   return <>{children}</>;
 }
 

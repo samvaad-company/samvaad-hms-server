@@ -38,6 +38,10 @@ const SECONDARY: Record<string, string[]> = {
   [TABLES.labTests]: ["hospital_id", "status", "patient_id", "report_status", "order_number", "priority", "doctor_id", "lab_center_id"],
   [TABLES.bills]: ["hospital_id", "status", "type", "patient_id", "bill_number"],
   [TABLES.platformBills]: ["hospital_id", "status", "bill_number"],
+  [TABLES.rootAdmins]: ["email", "status"],
+  [TABLES.hospitalControls]: ["hospital_id"],
+  [TABLES.hospitalSubscriptions]: ["hospital_id", "expires_on"],
+  [TABLES.hospitalPayments]: ["hospital_id", "bill_id", "paid_on"],
   [TABLES.wards]: ["hospital_id"],
   [TABLES.beds]: ["hospital_id", "status", "ward_id", "ward"],
   [TABLES.ipdAdmissions]: ["hospital_id", "status", "patient_id", "doctor_id", "bed_id"],
@@ -194,6 +198,10 @@ export const UNIQUE_COMPOUND: { table: string; fields: string[]; ci?: boolean; n
   { table: TABLES.dischargeSummaries, fields: ["hospital_id", "admission_id"], name: "uniq_hospital_admission_summary" },
   { table: TABLES.formSignings, fields: ["hospital_id", "form_type", "form_ref", "form_key"], name: "uniq_form_signing" },
   { table: TABLES.reportTexts, fields: ["kind", "test_id"], name: "uniq_report_text" },
+  // One control record and one subscription per hospital; one root login per email.
+  { table: TABLES.hospitalControls, fields: ["hospital_id"], name: "uniq_hospital_control" },
+  { table: TABLES.hospitalSubscriptions, fields: ["hospital_id"], name: "uniq_hospital_subscription" },
+  { table: TABLES.rootAdmins, fields: ["email"], name: "uniq_root_admin_email" },
   { table: TABLES.nurseDailyTicks, fields: ["hospital_id", "tick_date", "user_id", "item_id"], name: "uniq_nurse_day_item" },
 ];
 

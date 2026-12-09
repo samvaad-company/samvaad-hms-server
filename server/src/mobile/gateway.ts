@@ -18,6 +18,8 @@ import { patientsRepo } from "@/repositories";
 import { type PatientRow } from "@/db/tables";
 import { signPayload, verifyPayload } from "@/auth/session";
 import { getRec } from "@/mobile/store";
+import { hospitalAccess } from "@/auth/tenant-gate";
+import { moduleForApiSegment } from "@shared/types/modules";
 
 export const LOGIN_PURPOSE = "mobile-login";
 export const LOGIN_TTL_SECONDS = 7 * 24 * 3600;
@@ -83,7 +85,15 @@ const appKeyOk = (req: ApiRequest): boolean => {
   return given.length === exp.length && timingSafeEqual(given, exp);
 };
 
+/** Turns a patient away when their hospital is disabled (or its subscription is blocked) — the patient app is refused, not only the staff app. */
+export async function assertHospitalOpen(hospitalId: number | null | undefined): Promise<void> {
+  if (hospitalId == null) return;
+  const access = await hospitalAccess(hospitalId);
+  if (!access.open) throw new CodedError(403, access.code ?? "HOSPITAL_DISABLED", access.message ?? "This hospital is not available right now.");
+}
+
 export async function issueLoginToken(patient: Pick<PatientRow, "id" | "hospital_id">, phone: string, extra: Record<string, unknown> = {}): Promise<string> {
+  await assertHospitalOpen(patient.hospital_id);
   return (await signPayload(LOGIN_PURPOSE, { ...extra, pid: patient.id, hid: patient.hospital_id, phone }, LOGIN_TTL_SECONDS)).token;
 }
 
@@ -121,6 +131,12 @@ export function mobile(handler: Handler, opts: { auth?: boolean } = {}) {
         if (!who) return failure(401, "Please log in again.");
         patient = who.patient;
         phone = who.phone;
+        await assertHospitalOpen(patient.hospital_id);
+        // A module the hospital does not have (e.g. appointments, bills) refuses its patient-app routes too.
+        const mod = moduleForApiSegment(new URL(req.url, "http://localhost").pathname.split("/")[3] ?? "", true);
+        if (mod && patient.hospital_id != null && (await hospitalAccess(patient.hospital_id)).modules[mod.key] === false) {
+          throw new CodedError(403, "MODULE_DISABLED", `${mod.label} is not available at this hospital.`);
+        }
       }
       const out = await handler({ req, url: new URL(req.url, "http://localhost"), params: await routeCtx.params, patient: patient as PatientRow, phone });
       const res = isResponse(out) ? out : reply((out ?? {}) as Record<string, unknown>);

@@ -1,11 +1,12 @@
 /**
  * Authentication service: credential verification and session-user assembly.
  */
-import { usersRepo, hospitalsRepo } from "@/repositories";
+import { usersRepo } from "@/repositories";
+import { computeHospitalAccess, hospitalAccess } from "@/auth/tenant-gate";
 import { verifyPassword } from "@/auth/password";
 import { permissionsFor } from "@/auth/rbac";
 import { type Session } from "@/auth/session";
-import { UnauthorizedError } from "@/lib/errors";
+import { AccessDeniedError, UnauthorizedError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { displayDate, displayTime } from "@/services/helpers";
 import { type SessionUserDTO } from "@shared/types/api";
@@ -31,15 +32,10 @@ export async function login(
 
   // A hospital's own staff are locked out while their tenant is paused or
   // removed by a platform admin, even if their individual account is Active.
-  if (matched.hospital_id != null) {
-    const hospital = await hospitalsRepo.getRow(matched.hospital_id);
-    if (hospital && hospital.status !== "Active") {
-      throw new UnauthorizedError(
-        hospital.status === "Paused"
-          ? "This hospital's account is paused. Contact your platform administrator."
-          : "This hospital's account is no longer active.",
-      );
-    }
+  // (or while its subscription is past expiry and set to block). Platform Admin accounts belong to the platform, not a tenant.
+  if (matched.hospital_id != null && matched.role !== "Platform Admin") {
+    const access = await computeHospitalAccess(matched.hospital_id);
+    if (!access.open) throw new AccessDeniedError(access.code ?? "HOSPITAL_DISABLED", access.message ?? "This hospital's access has been disabled.");
   }
 
   const valid = await verifyPassword(password, matched.password_hash);
@@ -60,6 +56,14 @@ export async function login(
     labCenterId: matched.lab_center_id ?? null,
     doctorId: matched.doctor_id ?? null,
   };
+}
+
+/** The session user plus the modules switched off for the hospital, so the menu can hide them. */
+export async function sessionUserWithModules(session: Session): Promise<SessionUserDTO> {
+  const user = sessionUser(session);
+  if (session.hospitalId == null || session.role === "Platform Admin") return user;
+  const { modules } = await hospitalAccess(session.hospitalId).catch(() => ({ modules: {} as Record<string, boolean> }));
+  return { ...user, disabledModules: Object.keys(modules).filter((k) => modules[k] === false) };
 }
 
 export function sessionUser(session: Session): SessionUserDTO {

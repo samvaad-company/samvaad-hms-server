@@ -31,7 +31,7 @@ const fine = (n: number) => Math.round(n * 1_000_000) / 1_000_000;
 const month = (d: Date = new Date()) => localDate(d).slice(0, 7);
 
 export const FEATURE_LABEL: Record<AiFeature, string> = { scribe: "Consultation scribe", rx_review: "Prescription AI review", whatsapp_bot: "WhatsApp bot (AI replies)", report_text: "Reading scanned reports" };
-const BUDGET_KEY: Record<AiFeature, string> = { scribe: "scribeBudgetInr", rx_review: "rxReviewBudgetInr", whatsapp_bot: "botBudgetInr", report_text: "reportTextBudgetInr" };
+export const BUDGET_KEY: Record<AiFeature, string> = { scribe: "scribeBudgetInr", rx_review: "rxReviewBudgetInr", whatsapp_bot: "botBudgetInr", report_text: "reportTextBudgetInr" };
 
 /** Reads the token counts out of a Gemini response (`usageMetadata`); audio input is split out because it is priced differently. */
 export function readUsage(json: unknown): TokenUsage {

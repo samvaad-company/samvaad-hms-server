@@ -50,6 +50,10 @@ import type {
   LabCenterRow,
   HospitalLabLinkRow,
   PlatformBillRow,
+  RootAdminRow,
+  HospitalControlRow,
+  HospitalSubscriptionRow,
+  HospitalPaymentRow,
   AuditLogRow,
   BloodDonorRow,
   BloodUnitRow,
@@ -534,6 +538,10 @@ export const platformBillsRepo = createRepository<PlatformBillRow, PlatformBillR
   TABLES.platformBills,
   (row) => row,
 );
+export const rootAdminsRepo = createRepository<RootAdminRow, RootAdminRow>(TABLES.rootAdmins, (row) => row);
+export const hospitalControlsRepo = createRepository<HospitalControlRow, HospitalControlRow>(TABLES.hospitalControls, (row) => row);
+export const hospitalSubscriptionsRepo = createRepository<HospitalSubscriptionRow, HospitalSubscriptionRow>(TABLES.hospitalSubscriptions, (row) => row);
+export const hospitalPaymentsRepo = createRepository<HospitalPaymentRow, HospitalPaymentRow>(TABLES.hospitalPayments, (row) => row);
 export const auditRepo = createRepository<AuditLogRow, AuditLogRow>(
   TABLES.auditLogs,
   (row) => row,
