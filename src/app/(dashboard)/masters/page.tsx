@@ -24,24 +24,27 @@ import { Spinner, LoadingBlock } from "@/components/shared/Spinner";
 import { useFetching } from "@/lib/api/useFetching";
 import { MedicinesView } from "@/components/setup/MedicinesView";
 import { LoyaltyProgramView } from "@/components/setup/LoyaltyProgramView";
+import { ConsentTemplates } from "@/components/consents/ConsentTemplates";
 
 const NAV: { group: string; items: [id: string, label: string][] }[] = [
   { group: "Catalog & pricing", items: [["services", "Services"], ["medicines", "Medicines"], ["rate_plans", "Rate plans"], ["packages", "Packages"], ["tax", "Tax & GST"]] },
   { group: "Billing & payers", items: [["sponsors", "Sponsors & contracts"], ["billing_remarks", "Billing remarks"], ["rate_plan_types", "Payer classes"], ["payments", "Payments & banks"], ["payout_rules", "Payout rules"]] },
   { group: "Registration", items: [["patient_categories", "Patient categories"], ["visit_purposes", "Visit purposes"], ["arrival_statuses", "Arrival statuses"], ["income_groups", "Income groups"], ["referrals", "Referral sources"]] },
   { group: "Organization", items: [["departments", "Departments"], ["specialties", "Specialties"], ["org_units", "Org units"], ["human_ids", "ID formats"]] },
-  { group: "Clinical", items: [["chief_complaints", "Chief complaints"], ["investigations", "Investigations"], ["clinical_forms", "Clinical forms"]] },
+  { group: "Clinical", items: [["chief_complaints", "Chief complaints"], ["investigations", "Investigations"], ["clinical_forms", "Clinical forms"], ["consent_forms", "Consent forms"]] },
   { group: "Video consultation", items: [["teleconsult_consent", "Consent form"]] },
   { group: "Loyalty", items: [["loyalty", "Loyalty programme"]] },
   { group: "Pharmacy", items: [["manufacturers", "Manufacturers"], ["suppliers", "Suppliers"]] },
   { group: "Facility", items: [["ward_classes", "Ward classes"], ["consulting_rooms", "Consulting rooms"], ["facility_areas", "Facility areas"], ["service_collection_centers", "Collection centers"], ["collection_centers", "Lab collection centers"], ["drug_racks", "Drug racks"]] },
 ];
 /** Where the masters' data comes from — any request under these paths counts as "the masters are loading". */
-const MASTER_PATHS = ["/setup", "/departments", "/medicines", "/pharmacy", "/loyalty", "/admin/users", "/billing/catalog"] as const;
+const MASTER_PATHS = ["/setup", "/departments", "/medicines", "/pharmacy", "/loyalty", "/admin/users", "/billing/catalog", "/consents/templates"] as const;
 const IDS = NAV.flatMap((g) => g.items.map((i) => i[0]));
 
 function Section({ id }: { id: string }) {
+  const { can } = useAuth();
   switch (id) {
+    case "consent_forms": return <ConsentTemplates canWrite={can("consents", "write")} />;
     case "services": return <ServicesView />;
     case "billing_remarks": return <BillingRemarksView />;
     case "teleconsult_consent": return <TeleconsultConsentView />;

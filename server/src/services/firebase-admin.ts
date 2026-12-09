@@ -5,9 +5,10 @@
  * Firebase Storage — this server never touches the file bytes. The only job
  * this module has is minting a short-lived Firebase custom auth token that
  * carries the caller's role as a claim, so Storage Security Rules
- * (storage.rules at the repo root) can decide upload-vs-read-only WITHOUT
+ * (storage.rules at the repo root) can decide who may upload WITHOUT
  * trusting the browser: the frontend can't fabricate a claim it was never
  * given, since the token is signed server-side with the service-account key.
+ * Only upload roles are given a token; nobody else needs Firebase at all.
  *
  * Upload rights are intentionally narrower than this app's own `lab`/
  * `radiology` RBAC "write" level (which Doctors also hold, for ordering and

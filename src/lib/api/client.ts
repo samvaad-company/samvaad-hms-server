@@ -95,6 +95,10 @@ async function request<T>(
         window.location.href = `/login?next=${encodeURIComponent(next)}`;
       }
     }
+    // The hospital was disabled (or its subscription blocked) while staff were signed in: say so on the sign-in page.
+    if (res.status === 403 && (err?.code === "HOSPITAL_DISABLED" || err?.code === "SUBSCRIPTION_EXPIRED") && typeof window !== "undefined" && !/^\/login(\/|$)/.test(window.location.pathname)) {
+      window.location.href = `/login?notice=${encodeURIComponent(err.message)}`;
+    }
     throw new ApiClientError(
       res.status,
       err?.code ?? "ERROR",

@@ -15,6 +15,7 @@ import {
   hospitalsRepo,
   radiologyCentersRepo,
   hospitalRadiologyLinksRepo,
+  reportTextsRepo,
 } from "@/repositories";
 import { toRadiologyDTO } from "@/repositories/mappers";
 import { type QueryOptions } from "@/db/adapter";
@@ -36,6 +37,7 @@ import {
   type RadiologyTestDTO,
 } from "@shared/types/api";
 import { nextNumber } from "@/services/id-service";
+import { assertUploadedReportUrl } from "@/services/report-files";
 
 // ── Dual (hospital or radiology-center) ownership ───────────────────────────
 
@@ -46,7 +48,7 @@ function isRadiologyOwner(row: RadiologyTestRow, actor: Session): boolean {
   return false;
 }
 
-function assertRadiologyAccessible(
+export function assertRadiologyAccessible(
   row: RadiologyTestRow | null | undefined,
   actor: Session,
   what = "Radiology test",
@@ -356,13 +358,12 @@ export async function deleteRadiology(id: number, actor: Session) {
   const existing = await radiologyRepo.getRow(id);
   assertHospitalOwner(existing, actor, "Radiology test");
   await radiologyRepo.remove(id);
+  const text = await reportTextsRepo.findRow([{ column: "kind", op: "eq", value: "radiology" }, { column: "test_id", op: "eq", value: id }]);
+  if (text) await reportTextsRepo.remove(text.id);
   await audit(actor, "delete", "radiology", id);
 }
 
 // ── Report documents ─────────────────────────────────────────────────────────
-
-/** ~7 MB of base64 ≈ 5 MB file — a sane cap for PDFs / scan images. */
-const FIREBASE_STORAGE_URL = /^https:\/\/(firebasestorage\.googleapis\.com|storage\.googleapis\.com)\//;
 
 /**
  * Attach a report document to a study. The file itself was already uploaded
@@ -393,9 +394,7 @@ export async function uploadRadiologyReport(
   const note = String(body.note ?? "").trim();
 
   if (!fileName) throw new BadRequestError("fileName is required");
-  if (!FIREBASE_STORAGE_URL.test(fileUrl)) {
-    throw new BadRequestError("fileUrl must be a Firebase Storage download URL");
-  }
+  assertUploadedReportUrl(fileUrl, actor, "radiology", id);
   if (existing.status === "Cancelled") throw new ConflictError("This scan was cancelled, so a report can't be attached to it");
 
   const row = await radiologyRepo.update(id, {

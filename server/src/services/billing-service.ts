@@ -137,6 +137,16 @@ function patientSnapshot(patient: { patient_code?: string; name: string; age: nu
 /** "HH:mm" as sent (the cashier may set it), otherwise now. */
 const timeOf = (sent: unknown): string => (typeof sent === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(sent) ? sent : localTime());
 
+/** The bill's date: the one the cashier chose (today or earlier), otherwise today. */
+function dateOf(sent: unknown): string {
+  const today = displayDate();
+  if (sent === undefined || sent === null || sent === "") return today;
+  const day = typeof sent === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sent) ? new Date(`${sent}T00:00:00Z`) : null;
+  if (typeof sent !== "string" || !day || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== sent) throw new ValidationError([{ field: "billDate", message: "the bill date isn't a real date" }]);
+  if (sent > today) throw new ValidationError([{ field: "billDate", message: "the bill date can't be in the future" }]);
+  return sent;
+}
+
 async function resolveLines(raw: unknown, patientId: number | null, actor: Session, contractPlanId: number | null = null): Promise<Line[]> {
   if (!Array.isArray(raw) || raw.length === 0) throw new ValidationError([{ field: "items", message: "add at least one charge" }]);
   if (raw.length > 100) throw new ValidationError([{ field: "items", message: "a bill can have at most 100 lines" }]);
@@ -183,6 +193,7 @@ export async function createBill(input: unknown, actor: Session) {
   const cfg = await getConfig("hospital", actor);
   const switches = { gstOnBills: cfg.gstOnBills !== false, pricesInclusive: cfg.pricesInclusive === true, roundOff: cfg.roundOff !== false };
   const paymentMode = data.paymentMode ? await canonicalMaster("payment_mode", data.paymentMode, actor, "paymentMode") : "";
+  const billDate = dateOf(body.billDate);
 
   // Numbers follow the "Bill / invoice no." format (Setup → ID formats); the hospital's invoice prefix fills {PREFIX} when it has one.
   // The number is taken as late as possible and handed back if the bill can't be saved, so invoice numbers stay consecutive.
@@ -197,7 +208,7 @@ export async function createBill(input: unknown, actor: Session) {
     const issued = await takeInvoiceNumber();
     const billNumber = issued.number;
     const row = await billsRepo.create({
-      hospital_id: actor.hospitalId, bill_number: billNumber, patient_id: data.patientId ?? null, patient_name: patientName, type: data.type, bill_date: displayDate(),
+      hospital_id: actor.hospitalId, bill_number: billNumber, patient_id: data.patientId ?? null, patient_name: patientName, type: data.type, bill_date: billDate,
       amount: data.amount, discount: data.discount, gst, total, status: data.status, payment_mode: paymentMode || null, bill_time: timeOf(body.billTime),
       pay_type: simplePayer.payType, tpa_name: simplePayer.tpa, policy_number: simplePayer.policy, patient_details: patientSnapshot(patient, null, body, simplePayer.payType),
     }).catch(async (err) => { await issued.release(); throw err; });
@@ -241,7 +252,7 @@ export async function createBill(input: unknown, actor: Session) {
     const src = (await listSetup("referral_source", actor)).find((r) => r.name.toLowerCase() === String(patient.referral_source).toLowerCase());
     if (src) referral = { name: src.name, type: String(src.data.type ?? ""), payoutValue: src.data.payoutValue == null ? null : Number(src.data.payoutValue) };
   }
-  const payouts = computePayouts(await payoutRules(actor), { billType: data.type, billDate: displayDate(), lines: payoutLines, doctor, referral });
+  const payouts = computePayouts(await payoutRules(actor), { billType: data.type, billDate, lines: payoutLines, doctor, referral });
 
   const admission = data.type === "IPD" ? await admissionFor(body.admissionId, data.patientId ?? null, actor) : null;
   const payer = payerFrom(body);
@@ -255,7 +266,7 @@ export async function createBill(input: unknown, actor: Session) {
   const billNumber = issued.number;
   const billId = await transactional("billing.create", async (uow) => {
     const bill = await uow.insert<BillRow>(TABLES.bills, {
-      hospital_id: actor.hospitalId, bill_number: billNumber, patient_id: data.patientId ?? null, patient_name: patientName, type: data.type, bill_date: displayDate(),
+      hospital_id: actor.hospitalId, bill_number: billNumber, patient_id: data.patientId ?? null, patient_name: patientName, type: data.type, bill_date: billDate,
       amount: priced.amount, discount, gst: priced.gst, total: priced.total, status: data.status, payment_mode: paymentMode || null,
       doctor_id: doctor?.id ?? null, doctor_name: doctor?.name ?? null,
       contract_id: contract?.id ?? null, contract_name: contract?.name ?? null, payer_share: payerShare, patient_share: r2(priced.total - payerShare),
@@ -268,7 +279,7 @@ export async function createBill(input: unknown, actor: Session) {
     }
     for (const p of payouts) {
       await uow.insert<BillPayoutRow>(TABLES.billPayouts, {
-        hospital_id: actor.hospitalId, bill_id: bill.id, bill_number: billNumber, bill_date: displayDate(), rule_id: p.ruleId, rule_name: p.ruleName, role: p.role,
+        hospital_id: actor.hospitalId, bill_id: bill.id, bill_number: billNumber, bill_date: billDate, rule_id: p.ruleId, rule_name: p.ruleName, role: p.role,
         payee_type: p.payeeType, payee_id: p.payeeId, payee_name: p.payeeName, basis: p.basis, value_kind: p.valueKind, value: p.value, amount: p.amount, status: "Pending", paid_on: null,
       });
     }

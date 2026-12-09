@@ -1,34 +1,34 @@
 // Firebase Storage Security Rules for Samvaad HMS report uploads.
 //
-// This is the actual access-control boundary — not the frontend, and not
-// this app's own RBAC. Anyone with a Firebase project API key can call the
-// Storage REST API directly, so "only show the upload button to certain
-// roles" in the UI would be purely cosmetic without rules like these.
+// Anyone with the project's public API key can call Storage directly, and the patient app signs patients in to this same project
+// ("Continue with Google / Apple"). So "signed in to Firebase" means nothing here: access rests on the canUploadReports claim, which
+// only our server can mint (server/src/services/firebase-admin.ts), and on the uploader's own folder.
 //
-// request.auth.token.canUploadReports is a custom claim minted server-side
-// (see server/src/services/firebase-admin.ts) when a signed-in user
-// exchanges their app session for a Firebase sign-in — the browser can
-// never set or forge this claim itself.
+// Nobody reads reports through these rules. Staff, the patient app and the portal are given each file by the HMS server (which checks
+// who may see it) using the file's download link, and a download link does not go through these rules. That is also why reports
+// uploaded under the older paths (reports/lab/..., reports/radiology/...) stay readable although nothing here mentions them.
 //
-// Deploy: Firebase Console → Storage → Rules → paste this in and Publish,
-// or `firebase deploy --only storage` with the Firebase CLI.
+// The paths must match src/lib/report-path.ts.
+//
+// Deploy AFTER the web app and server that upload to reports/v2 are live: Firebase Console → Storage → Rules → paste and Publish,
+// or `firebase deploy --only storage`.
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    match /reports/{allPaths=**} {
-      // Every signed-in user can view reports.
-      allow read: if request.auth != null;
-
-      // Only Lab Technician / Lab Partner / Radiology Partner / Super Admin
-      // (see canUploadReports() in firebase-admin.ts) may upload, and only
-      // files up to 25MB.
-      allow write: if request.auth != null
-                   && request.auth.token.canUploadReports == true
-                   && request.resource.size < 25 * 1024 * 1024;
+    // An uploader's own folder. No listing, no overwriting, no deleting.
+    match /reports/v2/{uid}/{allPaths=**} {
+      function ownUploader() {
+        return request.auth != null && request.auth.uid == uid && request.auth.token.canUploadReports == true;
+      }
+      // Needed only to fetch the download link of the file just uploaded.
+      allow get: if ownUploader();
+      allow create: if ownUploader()
+                    && request.resource.size < 25 * 1024 * 1024
+                    && request.resource.contentType.matches('application/pdf|image/(png|jpeg|webp)');
     }
 
-    // Deny everything outside /reports by default.
+    // Deny everything else.
     match /{allPaths=**} {
       allow read, write: if false;
     }

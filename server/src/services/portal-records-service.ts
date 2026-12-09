@@ -3,8 +3,9 @@
  *
  * Record ids are "<kind>-<number>": lab-31, radiology-4, doc-12, so the three tables never clash.
  *  - lab / radiology: a test is listed with its report when one is attached ("Completed", hasFile true) and as "In progress" without one.
- *    No result text ever leaves the HMS here, only the report file. A report is a data URL or a Firebase Storage link; the link is fetched
- *    by the HMS and streamed to the portal, never handed out.
+ *    Only a file leaves the HMS here. A report is a data URL or a Firebase Storage link; the link is fetched by the HMS and streamed to the
+ *    portal, never handed out. Once a report handler has checked the report's text, the file is a PDF of that text followed by the
+ *    original's pages; until then it is the original alone (see report-text-service.ts).
  *  - document: a file attached to the patient. Staff files are hidden until someone shares them (visible_to_patient). The patient's own
  *    uploads are always theirs to see, with whether staff have accepted them.
  * A patient cannot read, list or delete anything that is not theirs: those are 404.
@@ -13,6 +14,8 @@ import { documentsRepo, labRepo, radiologyRepo } from "@/repositories";
 import { type DocumentRow, type LabTestRow, type RadiologyTestRow } from "@/db/tables";
 import { AppError, BadRequestError, ConflictError, NotFoundError } from "@/lib/errors";
 import { getStorage } from "@/storage";
+import { mimeOfName, readReportBytes } from "@/services/report-files";
+import { patientReportPdf, testsWithPatientPdf } from "@/services/report-text-service";
 import { audit } from "@/services/audit";
 import { assertPatientRecord, dayOf, portalPatient, slicePage } from "@/services/portal-common";
 
@@ -20,8 +23,6 @@ export const PORTAL_CATEGORIES = ["Outside lab report", "Outside prescription", 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_FILES = 50;
 const MAX_TOTAL_BYTES = 200 * 1024 * 1024;
-const FIREBASE_STORAGE_URL = /^https:\/\/(firebasestorage\.googleapis\.com|storage\.googleapis\.com)\//;
-const MAX_FETCH_BYTES = 25 * 1024 * 1024;
 
 type Kind = "lab" | "radiology" | "document";
 
@@ -49,19 +50,15 @@ export function parseRecordId(raw: string): { kind: Kind; n: number } {
   return { kind: m[1] === "doc" ? "document" : (m[1] as Kind), n: Number(m[2]) };
 }
 
-const mimeFromName = (name: string): string => {
-  const ext = name.toLowerCase().split(".").pop() ?? "";
-  return ext === "pdf" ? "application/pdf" : ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "heic" ? "image/heic" : /^jpe?g$/.test(ext) ? "image/jpeg" : "application/octet-stream";
-};
-
-const testRow = (kind: "lab" | "radiology", t: LabTestRow | RadiologyTestRow): RecordRow => {
+const testRow = (kind: "lab" | "radiology", t: LabTestRow | RadiologyTestRow, typed: Set<number>): RecordRow => {
   const has = !!t.report_file;
-  const name = t.report_file_name ?? "";
+  const original = t.report_file_name ?? "";
+  const name = typed.has(t.id) ? `${original.replace(/\.[^.]*$/, "")}.pdf` : original;
   return {
     id: `${kind}-${t.id}`, kind, title: t.test_name, date: dayOf(t.test_date) || dayOf(t.created_at),
     ...(t.doctor ? { doctorName: t.doctor } : {}),
     status: has ? "Completed" : "In progress", hasFile: has,
-    ...(has ? { fileName: name || "report", mimeType: mimeFromName(name) } : {}),
+    ...(has ? { fileName: name || "report", mimeType: mimeOfName(name) } : {}),
     source: "hospital", reviewStatus: "approved",
   };
 };
@@ -84,11 +81,15 @@ export async function portalRecords(patientId: number, kind: string, page: numbe
   const out: RecordRow[] = [];
   if (want("lab")) {
     const { rows } = await labRepo.listRows({ unpaged: true, filters: by } as never);
-    out.push(...(rows as LabTestRow[]).filter((t) => t.hospital_id === patient.hospital_id && t.status !== "Cancelled").map((t) => testRow("lab", t)));
+    const mine = (rows as LabTestRow[]).filter((t) => t.hospital_id === patient.hospital_id && t.status !== "Cancelled");
+    const typed = await testsWithPatientPdf("lab", mine);
+    out.push(...mine.map((t) => testRow("lab", t, typed)));
   }
   if (want("radiology")) {
     const { rows } = await radiologyRepo.listRows({ unpaged: true, filters: by } as never);
-    out.push(...(rows as RadiologyTestRow[]).filter((t) => t.hospital_id === patient.hospital_id && t.status !== "Cancelled").map((t) => testRow("radiology", t)));
+    const mine = (rows as RadiologyTestRow[]).filter((t) => t.hospital_id === patient.hospital_id && t.status !== "Cancelled");
+    const typed = await testsWithPatientPdf("radiology", mine);
+    out.push(...mine.map((t) => testRow("radiology", t, typed)));
   }
   if (want("document")) {
     const { rows } = await documentsRepo.listRows({ unpaged: true, filters: [{ column: "owner_id", op: "eq", value: patient.id }] } as never);
@@ -101,23 +102,6 @@ export async function portalRecords(patientId: number, kind: string, page: numbe
 // ── Download ─────────────────────────────────────────────────────────────────
 
 export interface RecordFile { data: Buffer; mimeType: string; fileName: string }
-
-async function reportBytes(url: string, fileName: string): Promise<RecordFile> {
-  if (url.startsWith("data:")) {
-    const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(url);
-    if (!m) throw new NotFoundError("Report");
-    const data = m[2] ? Buffer.from(m[3], "base64") : Buffer.from(decodeURIComponent(m[3]));
-    return { data, mimeType: m[1] || mimeFromName(fileName), fileName };
-  }
-  // Only the hospital's own file storage: the address in a record is never fetched blindly.
-  if (!FIREBASE_STORAGE_URL.test(url)) throw new NotFoundError("Report");
-  const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(20_000) }).catch(() => null);
-  if (!res || !res.ok) throw new AppError(502, "INTERNAL", "The report could not be fetched just now. Please try again in a moment.");
-  const data = Buffer.from(await res.arrayBuffer());
-  if (data.length > MAX_FETCH_BYTES) throw new AppError(502, "INTERNAL", "This report is too large to download here. Please ask the hospital for a copy.");
-  const type = (res.headers.get("content-type") ?? "").split(";")[0].trim();
-  return { data, mimeType: type && type !== "application/octet-stream" ? type : mimeFromName(fileName), fileName };
-}
 
 /** The bytes of one record, or 404 when it is not this patient's (or has no file). Every download is audited. */
 export async function portalRecordFile(recordId: string, patientId: number): Promise<RecordFile> {
@@ -135,7 +119,10 @@ export async function portalRecordFile(recordId: string, patientId: number): Pro
     const repo = kind === "lab" ? labRepo : radiologyRepo;
     const row = assertPatientRecord(await repo.getRow(n) as LabTestRow | null, patient, "Record");
     if (!row.report_file || row.status === "Cancelled") throw new NotFoundError("Record");
-    file = await reportBytes(row.report_file, row.report_file_name || `${row.test_name}.pdf`);
+    const fileName = row.report_file_name || `${row.test_name}.pdf`;
+    const original = await readReportBytes(row.report_file, fileName);
+    const joined = await patientReportPdf(kind, row, original);
+    file = joined ? { data: joined.data, mimeType: "application/pdf", fileName: joined.fileName } : { ...original, fileName };
   }
   await audit(null, "download", kind === "document" ? "document" : kind, n, { via: "patient-portal" });
   return file;

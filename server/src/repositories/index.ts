@@ -13,6 +13,8 @@ import type {
   AwarenessReadRow,
   CaseFileEntryRow,
   SignatureAssetRow,
+  FormSigningRow,
+  ReportTextRow,
   NotificationRow,
   TeamConversationRow,
   PrescriptionInkRow,
@@ -20,6 +22,7 @@ import type {
   NurseTaskRow,
   NurseDailyItemRow,
   NurseDailyTickRow,
+  OtFileRow,
   TeamMemberRow,
   TeamMessageRow,
   AiTokenLimitRow,
@@ -47,6 +50,10 @@ import type {
   LabCenterRow,
   HospitalLabLinkRow,
   PlatformBillRow,
+  RootAdminRow,
+  HospitalControlRow,
+  HospitalSubscriptionRow,
+  HospitalPaymentRow,
   AuditLogRow,
   BloodDonorRow,
   BloodUnitRow,
@@ -427,6 +434,7 @@ export const ipdHandoversRepo = createRepository<IpdHandoverRow, ReturnType<type
 export const ipdAlertAcksRepo = createRepository<IpdAlertAckRow, ReturnType<typeof toIpdAlertAckDTO>>(TABLES.ipdAlertAcks, toIpdAlertAckDTO);
 export const ipdChecklistTemplatesRepo = createRepository<IpdChecklistTemplateRow, ReturnType<typeof toIpdChecklistTemplateDTO>>(TABLES.ipdChecklistTemplates, toIpdChecklistTemplateDTO);
 export const ipdChecklistsRepo = createRepository<IpdChecklistRow, ReturnType<typeof toIpdChecklistDTO>>(TABLES.ipdChecklists, toIpdChecklistDTO);
+export const otFilesRepo = createRepository<OtFileRow, OtFileRow>(TABLES.otFiles, (r) => r);
 export const otRoomsRepo = createRepository<OtRoomRow, ReturnType<typeof toOtRoomDTO>>(TABLES.otRooms, (r) => toOtRoomDTO(r));
 export const otEquipmentRepo = createRepository<OtEquipmentRow, ReturnType<typeof toOtEquipmentDTO>>(TABLES.otEquipment, toOtEquipmentDTO);
 export const documentsRepo = createRepository<DocumentRow, ReturnType<typeof toDocumentDTO>>(
@@ -450,6 +458,8 @@ export const preauthFormsRepo = createRepository<PreauthFormRow, PreauthFormRow>
 export const awarenessEventsRepo = createRepository<AwarenessEventRow, AwarenessEventRow>(TABLES.awarenessEvents, (row) => row);
 export const caseFileEntriesRepo = createRepository<CaseFileEntryRow, CaseFileEntryRow>(TABLES.caseFileEntries, (row) => row);
 export const awarenessReadsRepo = createRepository<AwarenessReadRow, AwarenessReadRow>(TABLES.awarenessReads, (row) => row);
+export const reportTextsRepo = createRepository<ReportTextRow, ReportTextRow>(TABLES.reportTexts, (row) => row);
+export const formSigningsRepo = createRepository<FormSigningRow, FormSigningRow>(TABLES.formSignings, (row) => row);
 export const signatureAssetsRepo = createRepository<SignatureAssetRow, SignatureAssetRow>(TABLES.signatureAssets, (row) => row);
 export const notificationsRepo = createRepository<NotificationRow, NotificationRow>(TABLES.notifications, (row) => row);
 export const aiFeatureUsageRepo = createRepository<AiFeatureUsageRow, AiFeatureUsageRow>(TABLES.aiFeatureUsage, (row) => row);
@@ -528,6 +538,10 @@ export const platformBillsRepo = createRepository<PlatformBillRow, PlatformBillR
   TABLES.platformBills,
   (row) => row,
 );
+export const rootAdminsRepo = createRepository<RootAdminRow, RootAdminRow>(TABLES.rootAdmins, (row) => row);
+export const hospitalControlsRepo = createRepository<HospitalControlRow, HospitalControlRow>(TABLES.hospitalControls, (row) => row);
+export const hospitalSubscriptionsRepo = createRepository<HospitalSubscriptionRow, HospitalSubscriptionRow>(TABLES.hospitalSubscriptions, (row) => row);
+export const hospitalPaymentsRepo = createRepository<HospitalPaymentRow, HospitalPaymentRow>(TABLES.hospitalPayments, (row) => row);
 export const auditRepo = createRepository<AuditLogRow, AuditLogRow>(
   TABLES.auditLogs,
   (row) => row,

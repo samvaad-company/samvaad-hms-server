@@ -7,7 +7,7 @@ import { BarChart3, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useItem, useList, useMutation } from "@/lib/api/hooks";
-import { inDateRange, type DateRangeId, formatDate } from "@/lib/dates";
+import { inDateRange, type DateRangeId, formatDate, todayIso } from "@/lib/dates";
 import { api } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth-context";
 import { useRowActions } from "@/lib/api/useRowActions";
@@ -146,7 +146,8 @@ function NewBillView({ patients, onCreated }: { patients: PatientDTO[]; onCreate
   const onFile = !!(patient?.insurer && patient.policyNumber);
   const differs = !!patient && payType === "Cashless" && (tpaName !== (patient.insurer ?? "") || policyNo !== (patient.policyNumber ?? ""));
 
-  // Bill time, and for an IPD bill the admission it is for (its dates and deposit come from the admission).
+  // Bill date and time, and for an IPD bill the admission it is for (its dates and deposit come from the admission).
+  const [billDate, setBillDate] = useState(() => todayIso());
   const [billTime, setBillTime] = useState(() => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
   const [admissionId, setAdmissionId] = useState("");
   const { items: allStays } = useList<IpdRecordDTO>(billType === "IPD" ? "/ipd" : null, { all: true });
@@ -274,6 +275,7 @@ function NewBillView({ patients, onCreated }: { patients: PatientDTO[]; onCreate
         ...(detailed
           ? { discountDetails: Object.fromEntries(WHO.map(w => [w.id, dd[w.id].mode === "pct" ? { percent: dd[w.id].value } : { amount: dd[w.id].value }])) }
           : { discount: r2(discAmt) }),
+        billDate,
         billTime,
         payType,
         ...(payType === "Cashless" ? { tpaName, policyNumber: policyNo, savePolicyToPatient: savePolicy } : {}),
@@ -308,7 +310,7 @@ function NewBillView({ patients, onCreated }: { patients: PatientDTO[]; onCreate
           <FormSelect placeholder="Select type" value={billType} onChange={v => { setBillType(v); setDiscountEdited(false); cardLineFor.current = ""; setItems(prev => { const kept = prev.filter(i => !i.card); return kept.length ? kept : [blankLine()]; }); }} options={["OPD", "IPD", "Lab", "Pharmacy", "Radiology", "Blood", "Ambulance"].map(t => ({ value: t, label: t === "Blood" ? "Blood Issue" : t }))} />
         </FormRow>
         <FormRow label="Bill Date *">
-          <FormInput type="date" />
+          <FormInput type="date" value={billDate} max={todayIso()} onChange={setBillDate} />
         </FormRow>
         <FormRow label="Doctor" hint="Doctor payout rules follow the doctor named here">
           <FormSelect value={doctorId} onChange={setDoctorId} options={[{ value: "", label: "None" }, ...(catalog?.doctors ?? []).map(d => ({ value: String(d.id), label: d.name }))]} />

@@ -445,8 +445,8 @@ export default function NewPrescriptionPage() {
               {/* One medicine per line: the headings are written once, the fields follow in a row. */}
               {/* The bottom padding gives the open medicine list room inside the scrolling box; the negative margin gives the space back. */}
 <div className="pointer-events-none -mb-[260px] overflow-x-auto pb-[260px]">
-                <div className="pointer-events-auto min-w-[1020px]">
-                  <div className="grid gap-2 px-1 pb-1 text-[10px] font-medium uppercase tracking-wider text-[color:var(--ink-soft)]" style={{ gridTemplateColumns: MED_COLS }}>
+                <div className="pointer-events-auto lg:min-w-[1020px]">
+                  <div className="grid gap-2 px-1 pb-1 text-[10px] font-medium uppercase tracking-wider max-lg:hidden text-[color:var(--ink-soft)]" style={{ gridTemplateColumns: MED_COLS }}>
                     <span>Medicine</span><span>Dose</span><span>Morning – Afternoon – Night</span><span>When</span><span>Duration</span><span>Qty</span><span>Special instruction</span><span />
                   </div>
                   {rows.map((row, idx) => {

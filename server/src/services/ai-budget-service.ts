@@ -1,7 +1,7 @@
 /**
  * What the hospital's AI features cost, and the caps that keep it from running away.
  *
- * Every Gemini call outside KAYA chat (the consultation scribe, prescription review and the WhatsApp bot) writes its token use to a
+ * Every Gemini call outside KAYA chat (the consultation scribe, prescription review, the WhatsApp bot and reading scanned reports) writes its token use to a
  * ledger with a rupee cost worked out from the Gemini rates in Settings. Each of those features has a monthly rupee budget: when it is
  * used up the feature falls back to its no-AI behaviour (the scribe says so, the review runs only the built-in checks, the bot sends its
  * menu) instead of spending more. The WhatsApp bot also has a limit of AI replies per number per day, so one number cannot drain the
@@ -19,7 +19,7 @@ import { hospitalConfig } from "@/services/setup-service";
 import { requireHospitalId } from "@/services/hospital-scope";
 import type { AiCostDTO, AiCostLineDTO } from "@shared/types/api";
 
-export type AiFeature = "scribe" | "rx_review" | "whatsapp_bot";
+export type AiFeature = "scribe" | "rx_review" | "whatsapp_bot" | "report_text";
 
 export interface TokenUsage { prompt: number; output: number; audio: number }
 
@@ -30,8 +30,8 @@ const money = (n: number) => Math.round(n * 100) / 100;
 const fine = (n: number) => Math.round(n * 1_000_000) / 1_000_000;
 const month = (d: Date = new Date()) => localDate(d).slice(0, 7);
 
-export const FEATURE_LABEL: Record<AiFeature, string> = { scribe: "Consultation scribe", rx_review: "Prescription AI review", whatsapp_bot: "WhatsApp bot (AI replies)" };
-const BUDGET_KEY: Record<AiFeature, string> = { scribe: "scribeBudgetInr", rx_review: "rxReviewBudgetInr", whatsapp_bot: "botBudgetInr" };
+export const FEATURE_LABEL: Record<AiFeature, string> = { scribe: "Consultation scribe", rx_review: "Prescription AI review", whatsapp_bot: "WhatsApp bot (AI replies)", report_text: "Reading scanned reports" };
+export const BUDGET_KEY: Record<AiFeature, string> = { scribe: "scribeBudgetInr", rx_review: "rxReviewBudgetInr", whatsapp_bot: "botBudgetInr", report_text: "reportTextBudgetInr" };
 
 /** Reads the token counts out of a Gemini response (`usageMetadata`); audio input is split out because it is priced differently. */
 export function readUsage(json: unknown): TokenUsage {
@@ -112,7 +112,7 @@ export async function costReport(rawMonth: unknown, actor: Session): Promise<AiC
   const chatTokens = chat.reduce((n, r) => ({ prompt: n.prompt + num(r.prompt_tokens), output: n.output + num(r.output_tokens), audio: 0 }), { prompt: 0, output: 0, audio: 0 });
   lines.push({ key: "chat", label: "KAYA chat (Gemini)", kind: "measured", amountInr: costInr(cfg, chatTokens), detail: `${chat.length} answers · ${(chatTokens.prompt + chatTokens.output).toLocaleString("en-IN")} tokens. Each person has a monthly token allowance.`, budgetInr: null, capped: false });
 
-  for (const feature of ["scribe", "rx_review", "whatsapp_bot"] as const) {
+  for (const feature of ["scribe", "rx_review", "whatsapp_bot", "report_text"] as const) {
     const rows = await rowsOf(hospitalId, feature, m);
     const spent = money(rows.reduce((n, r) => n + num(r.cost_inr), 0));
     const tokens = rows.reduce((n, r) => n + num(r.total_tokens), 0);

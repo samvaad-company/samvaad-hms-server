@@ -37,6 +37,8 @@ export interface AppConfig {
   geminiModel: string;
   /** Firebase Admin service-account credentials (null → Storage token minting disabled). */
   firebaseAdmin: { projectId: string; clientEmail: string; privateKey: string } | null;
+  /** The Storage bucket reports are uploaded to (null → a report link's bucket is not checked). */
+  firebaseStorageBucket: string | null;
 }
 
 function pickDriver(): DatabaseDriver {
@@ -83,6 +85,7 @@ export function getConfig(): AppConfig {
     geminiApiKey: process.env.GEMINI_API_KEY ?? null,
     geminiModel: process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
     firebaseAdmin: readFirebaseAdminConfig(),
+    firebaseStorageBucket: process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || null,
   };
 
   return cached;

@@ -2,6 +2,8 @@
 import { claimPdfUrl, claimTemplateUrl } from "./forms";
 import { PDFDocument } from "pdf-lib";
 import { fillClaimPdf, type ClaimTemplate, type ClaimValues } from "./claim-fill";
+import { applyMarks } from "../signing/apply";
+import type { FormSigningDTO } from "../../types/signing";
 
 const cache = new Map<string, Promise<unknown>>();
 const once = <T>(key: string, load: () => Promise<T>) => { if (!cache.has(key)) cache.set(key, load().catch((e) => { cache.delete(key); throw e; })); return cache.get(key) as Promise<T>; };
@@ -17,7 +19,7 @@ export function loadClaimTemplate(formKey: string): Promise<ClaimTemplate> {
   });
 }
 
-export async function buildClaimPdf(formKey: string, meta: { formName: string; patientName: string }, values: ClaimValues): Promise<Blob> {
+export async function buildClaimPdf(formKey: string, meta: { formName: string; patientName: string }, values: ClaimValues, signing?: Pick<FormSigningDTO, "marks" | "images"> | null): Promise<Blob> {
   const [pdf, tpl] = await Promise.all([
     once(`pdf:${formKey}`, async () => {
       if (formKey === "generic") { const d = await PDFDocument.create(); d.addPage([595.28, 841.89]); return new Uint8Array(await d.save()); }
@@ -28,5 +30,6 @@ export async function buildClaimPdf(formKey: string, meta: { formName: string; p
     loadClaimTemplate(formKey),
   ]);
   const bytes = await fillClaimPdf(pdf, tpl, values, { formName: meta.formName, patientName: meta.patientName });
-  return new Blob([bytes as BlobPart], { type: "application/pdf" });
+  const signed = signing ? await applyMarks(bytes, signing.marks, signing.images) : bytes;
+  return new Blob([signed as BlobPart], { type: "application/pdf" });
 }

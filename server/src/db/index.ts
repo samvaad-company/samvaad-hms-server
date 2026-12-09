@@ -47,7 +47,12 @@ let readyPromise: Promise<DatabaseAdapter> | null = null;
 // v27: handwritten prescription pages.
 // v28: discharge summaries.
 // v29: nurse tasks and the daily nurse checklist.
-const MONGO_SCHEMA_VERSION = 29;
+// v30: OT sheets (ot_files).
+// v31: signatures and stamps placed on claim and pre-auth forms (form_signings).
+// v32: one signature record per form.
+// v33: the text of lab and radiology reports (report_texts).
+// v34: root-admin panel (root_admins, hospital_controls, hospital_subscriptions, hospital_payments).
+const MONGO_SCHEMA_VERSION = 34;
 
 async function runMongoMaintenance(mongo: MongoAdapter): Promise<void> {
   try {

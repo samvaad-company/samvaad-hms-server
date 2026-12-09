@@ -34,7 +34,7 @@ function LoginForm() {
 
   const [email, setEmail] = useState("kevin.carter@samvaadhospital.in");
   const [password, setPassword] = useState(DEMO_PASSWORD);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(params.get("notice"));
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {

@@ -105,12 +105,12 @@ export function PatientHistoryTags({ patient, diagnosesToday, medicinesToday, on
         <p className="text-[12px] text-[color:var(--ink-soft)]">{loading ? "Loading the history…" : "Nothing on record yet: no surgeries, illnesses or allergies."}</p>
       ) : (
         <div className="flex flex-col gap-2">
-          {/* Allergies come first, in solid warning colours, so they are seen before any medicine is chosen. */}
+          {/* Allergies come first, with a red label and solid red tags, so they are seen before any medicine is chosen. */}
           {tags.allergy.length > 0 && (
-            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[10px] border-2 border-[#d60022] bg-[#ffe9e9] px-3 py-[10px]">
-              <span className="inline-flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-[#b3001b]"><TriangleAlert size={18} /> Allergy warning</span>
+            <div role="alert" className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex w-[190px] shrink-0 items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-[#b3001b]"><TriangleAlert size={13} /> Allergy warning</span>
               <div className="flex flex-wrap gap-1.5">
-                {tags.allergy.map((t) => <span key={t.text} title={t.hint} className="rounded-full bg-[#d60022] px-3 py-[4px] text-[13px] font-semibold text-white">{t.text}</span>)}
+                {tags.allergy.map((t) => <span key={t.text} title={t.hint} className="rounded-full bg-[#d60022] px-3 py-[3px] text-[12px] text-white">{t.text}</span>)}
               </div>
             </div>
           )}

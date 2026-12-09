@@ -103,7 +103,7 @@ test("the cost view lists every service, shows what each feature spent against i
   await recordFeatureUsage({ hospitalId: 1, feature: "rx_review", usage: { prompt: 1_000_000, output: 0, audio: 0 } }); // ₹22
   const r = await as(ADMIN, "GET", "/api/admin/ai-usage/cost");
   assert.equal(r.status, 200, JSON.stringify(r.error));
-  assert.deepEqual(r.data.lines.map((l: any) => l.key), ["chat", "scribe", "rx_review", "whatsapp_bot", "whatsapp", "razorpay", "hosting", "database", "other"]);
+  assert.deepEqual(r.data.lines.map((l: any) => l.key), ["chat", "scribe", "rx_review", "whatsapp_bot", "report_text", "whatsapp", "razorpay", "hosting", "database", "other"]);
   const rx = await line("rx_review");
   assert.equal(rx.kind, "measured");
   assert.equal(rx.budgetInr, 5);

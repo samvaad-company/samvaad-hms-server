@@ -5,7 +5,6 @@ import { LoyaltyCardPanel } from "@/components/loyalty/LoyaltyCard";
 import { useParams } from "next/navigation";
 import { tw } from "@/lib/design-system";
 import { useItem, useList } from "@/lib/api/hooks";
-import { api } from "@/lib/api/client";
 import { parseDisplayDate, formatDate } from "@/lib/dates";
 import type { PatientDiagnosisDTO, PatientDTO, PrescriptionDTO, LabTestDTO, RadiologyTestDTO, AppointmentDTO, OpdRecordDTO, OpdVitalDTO } from "@/types/api";
 import { VitalsHistory } from "@/components/opd/VitalsLog";
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { PatientName } from "@/components/loyalty/PatientName";
+import { ReportViewerModal } from "@/components/reports/ReportViewerModal";
 
 type PatientDetail = PatientDTO & {
   prescriptions: PrescriptionDTO[];
@@ -160,38 +160,11 @@ interface ReportItem {
   status: string;
   /** Null when kept in-house; the routed-to center's name once routed out. */
   centerName: string | null;
-  /** e.g. /lab/{id}/report — returns { fileUrl } for the uploaded document. */
-  reportEndpoint: string;
+  kind: "lab" | "radiology";
 }
 
-/** Opens the uploaded report document itself in a new tab — not an in-app page. */
 function ReportRow({ item }: { item: ReportItem }) {
-  const [opening, setOpening] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function viewReport() {
-    setOpening(true);
-    setError(null);
-    // Open the tab synchronously, in the same tick as the click, so popup
-    // blockers still treat it as user-initiated — window.open() called
-    // after the await below would otherwise get silently blocked. Deliberately
-    // NOT passing the "noopener" feature here: requesting it makes window.open
-    // return null (no reference given back either way), which would leave
-    // this blank tab with nothing to navigate. Strip the opener reference by
-    // hand instead, once we actually have the window.
-    const tab = window.open("", "_blank");
-    if (tab) tab.opener = null;
-    try {
-      const file = await api.get<{ fileUrl: string }>(item.reportEndpoint);
-      if (tab) tab.location.href = file.fileUrl;
-      else window.open(file.fileUrl, "_blank", "noopener,noreferrer");
-    } catch (e) {
-      tab?.close();
-      setError(e instanceof Error ? e.message : "Could not open report");
-    } finally {
-      setOpening(false);
-    }
-  }
+  const [viewing, setViewing] = useState(false);
 
   return (
     <div className="flex items-center justify-between p-4 border border-[color:var(--line)] rounded-[10px]">
@@ -200,21 +173,20 @@ function ReportRow({ item }: { item: ReportItem }) {
         <span className="text-[12px] font-light text-[color:var(--ink-soft)]">
           {formatDate(item.date)}{item.centerName && <> · {item.centerName}</>}
         </span>
-        {error && <span className="text-[11px] font-normal text-[#ff0004]">{error}</span>}
       </div>
       <div className="flex items-center gap-2">
         <span className={`inline-flex px-[8px] py-[4px] rounded-full text-[11px] font-normal ${item.reportStatus === "Ready" ? "bg-[#dffff3] text-[#00955c]" : "bg-[color:var(--subtle-2)] text-[color:var(--ink-soft)]"}`}>{item.reportStatus}</span>
         <StatusBadge status={item.status} />
         {item.reportStatus === "Ready" && (
           <button
-            onClick={viewReport}
-            disabled={opening}
-            className="text-[12px] font-normal text-[color:var(--brand)] border border-[color:var(--brand)] px-3 py-[5px] rounded-full hover:bg-[color:var(--brand-soft)] transition-colors whitespace-nowrap disabled:opacity-50"
+            onClick={() => setViewing(true)}
+            className="text-[12px] font-normal text-[color:var(--brand)] border border-[color:var(--brand)] px-3 py-[5px] rounded-full hover:bg-[color:var(--brand-soft)] transition-colors whitespace-nowrap"
           >
-            {opening ? "Opening…" : "View"}
+            View
           </button>
         )}
       </div>
+      {viewing && <ReportViewerModal kind={item.kind} testId={item.id} testName={item.testName} patient={formatDate(item.date)} onClose={() => setViewing(false)} />}
     </div>
   );
 }
@@ -254,7 +226,7 @@ function LabReportsTab({ tests }: { tests: LabTestDTO[] }) {
     reportStatus: t.reportStatus,
     status: t.status,
     centerName: t.labCenterName,
-    reportEndpoint: `/lab/${t.id}/report`,
+    kind: "lab",
   }));
   return (
     <div className="p-5">
@@ -271,7 +243,7 @@ function RadiologyReportsTab({ tests }: { tests: RadiologyTestDTO[] }) {
     reportStatus: t.reportStatus,
     status: t.status,
     centerName: t.radiologyCenterName,
-    reportEndpoint: `/radiology/${t.id}/report`,
+    kind: "radiology",
   }));
   return (
     <div className="p-5">
